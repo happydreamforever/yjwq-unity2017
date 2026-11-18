@@ -1,0 +1,61 @@
+AStarFindWay=AStarFindWay or{}
+GridFindWay=GridFindWay.New(512,512)
+function AStarFindWay:Init(mask_str,w,h)
+GridFindWay:LoadData(w,h,mask_str)
+end
+function AStarFindWay:FindWay(start_pos,end_pos)
+return GridFindWay:FindWay(start_pos.x,start_pos.y,end_pos.x,end_pos.y)
+end
+function AStarFindWay:GenerateInflexPoint(range)
+GridFindWay:GenerateInflexPoints(range)
+local pos_len=GridFindWay:GetPathLenth()
+local pos_list={}
+for i=0,pos_len-1 do
+local x,y=GridFindWay:GetPathPoint(i,nil,nil)
+table.insert(pos_list,{x=x,y=y})
+end
+return pos_list
+end
+function AStarFindWay:IsWaterWay(x,y)
+return GridFindWay:IsWaterWay(x,y)
+end
+function AStarFindWay:IsBlock(x,y)
+return GridFindWay:IsBlock(x,y)
+end
+function AStarFindWay:IsInSafeArea(x,y)
+return GridFindWay:IsInSafeArea(x,y)
+end
+function AStarFindWay:GetLineEndXY(x,y,end_x,end_y)
+return GridFindWay:GetLineEndXY(x,y,end_x,end_y,nil,nil)
+end
+function AStarFindWay:GetLineEndXY2(x,y,end_x,end_y)
+return GridFindWay:GetLineEndXY2(x,y,end_x,end_y,nil,nil)
+end
+function AStarFindWay:GetTargetXY(x,y,end_x,end_y,range)
+return GridFindWay:GetTargetXY(x,y,end_x,end_y,range,nil,nil,nil)
+end
+function AStarFindWay:IsWayLine(x,y,end_x,end_y)
+return GridFindWay:IsWayLine(x,y,end_x,end_y)
+end
+function AStarFindWay:SetBlockInfo(x,y)
+GridFindWay:SetBlock(x,y)
+end
+function AStarFindWay:RevertBlockInfo(x,y)
+GridFindWay:RevertBlock(x,y)
+end
+function AStarFindWay:GetAroundVaildXY(x,y,range)
+if not AStarFindWay:IsBlock(x,y)then
+return x,y
+end
+for _x=x-range,x+range do
+for _y=y-range,y+range do
+if not AStarFindWay:IsBlock(_x,_y)then
+return _x,_y
+end
+end
+end
+return x,y
+end
+function AStarFindWay:IsFishing(x,y)
+return GridFindWay:IsFishing(x,y)
+end

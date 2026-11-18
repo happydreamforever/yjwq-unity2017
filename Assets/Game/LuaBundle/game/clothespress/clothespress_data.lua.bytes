@@ -1,0 +1,248 @@
+ClothespressData=ClothespressData or BaseClass(BaseEvent)
+function ClothespressData:__init()
+if ClothespressData.Instance then
+print_error("[ClothespressData] Attempt to create singleton twice!")
+return
+end
+ClothespressData.Instance=self
+self.all_suit_info_list={}
+self.cfg=ConfigManager.Instance:GetAutoConfig("dressing_room_auto")or{}
+self.suit_cfg=self.cfg.suit_des or{}
+self.all_suit_part=self.cfg.suit_cfg or{}
+self.all_suit_attr=self.cfg.suit_attr or{}
+self.all_suit_part_cfg=ListToMapList(self.all_suit_part,"suit_index")
+self.all_suit_attr_cfg=ListToMapList(self.all_suit_attr,"suit_index")
+end
+function ClothespressData:__delete()
+ClothespressData.Instance=nil
+end
+function ClothespressData:SetAllSuitInfo(protocol)
+self.all_suit_info_list={}
+local suit_info_list=protocol.info_list or{}
+local count=protocol.single_img_count or 0
+if count==0 or nil==next(suit_info_list)then return end
+self:SetAllSuitDataByInfo(count,suit_info_list)
+end
+function ClothespressData:SetSingleSuitInfo(protocol)
+local is_active=protocol.is_active or 0
+local info_list=protocol.info
+local suit_index=info_list and info_list.suit_index+1
+local part_index=info_list and info_list.img_index+1
+if self.all_suit_info_list and suit_index and part_index and
+self.all_suit_info_list[suit_index]and self.all_suit_info_list[suit_index][part_index]then
+self.all_suit_info_list[suit_index][part_index]=is_active
+end
+end
+function ClothespressData:GetAllSuitCfg()
+return self.suit_cfg
+end
+function ClothespressData:SetAllSuitDataByInfo(count,info_list)
+for i=1,count do
+local list=info_list[i]
+local single_suit_list=list and bit:d2b(list)
+local suit_part={}
+if single_suit_list then
+local num=self:GetSingleSuitPartNumBySuitIndex(i)
+if num>0 then
+for i=0,num-1 do
+if single_suit_list[32-i]then
+table.insert(suit_part,single_suit_list[32-i])
+end
+end
+end
+end
+table.insert(self.all_suit_info_list,suit_part)
+end
+end
+function ClothespressData:GetSingleSuitPartNumBySuitIndex(suit_index)
+local num=0
+if nil==suit_index or nil==self.all_suit_part_cfg or nil==self.all_suit_part_cfg[suit_index-1]then
+return num
+end
+num=#self.all_suit_part_cfg[suit_index-1]
+return num
+end
+function ClothespressData:GetSingleSuitPartCfgBySuitIndex(suit_index)
+local cfg={}
+if nil==suit_index or nil==self.all_suit_part_cfg or nil==self.all_suit_part_cfg[suit_index-1]then
+return cfg
+end
+cfg=self.all_suit_part_cfg[suit_index-1]
+return cfg
+end
+function ClothespressData:GetSingleSuitPartInfoBySuitIndex(suit_index)
+local info={}
+if nil==suit_index or nil==self.all_suit_info_list or nil==self.all_suit_info_list[suit_index]then
+return info
+end
+info=self.all_suit_info_list[suit_index]
+return info
+end
+function ClothespressData:GetSingleSuitActivePartNum(suit_index)
+local num=0
+if nil==suit_index or nil==self.all_suit_info_list or nil==self.all_suit_info_list[suit_index]then
+return num
+end
+local list=self.all_suit_info_list[suit_index]
+for k,v in pairs(list)do
+if v==1 then
+num=num+1
+end
+end
+return num
+end
+function ClothespressData:GetAllSuitInfo()
+return self.all_suit_info_list or{}
+end
+function ClothespressData:GetCurSuitNeedShowModelInfo(suit_index)
+local single_suit_cfg=self:GetSingleSuitPartCfgBySuitIndex(suit_index)
+local info_list=self:SetRoleModleInfo(single_suit_cfg)
+return info_list
+end
+function ClothespressData:SetRoleModleInfo(single_suit_cfg)
+local main_role_vo=GameVoManager.Instance:GetMainRoleVo()
+local sprit_res_id=0
+local goddess_res_id=0
+local mount_res_id=0
+local fight_mount_res_id=0
+local info={}
+info.prof=main_role_vo.prof
+info.sex=main_role_vo.sex
+info.appearance={}
+for k,v in pairs(single_suit_cfg)do
+if v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_CLOAK then
+info.appearance.cloak_used_imageid=v.img_id+GameEnum.MOUNT_SPECIAL_IMA_ID
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_FOOTPRINT then
+info.appearance.footprint_used_imageid=v.img_id+GameEnum.MOUNT_SPECIAL_IMA_ID
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_HALO then
+info.appearance.halo_used_imageid=v.img_id+GameEnum.MOUNT_SPECIAL_IMA_ID
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_MASK then
+info.appearance.mask_used_imageid=v.img_id
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_QILINBI then
+info.appearance.qilinbi_used_imageid=v.img_id
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_TOUSHI then
+info.appearance.toushi_used_imageid=v.img_id
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_WING then
+info.appearance.wing_used_imageid=v.img_id+GameEnum.MOUNT_SPECIAL_IMA_ID
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_YAOSHI then
+info.appearance.yaoshi_used_imageid=v.img_id
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_SHIZHUANG_PART_0 then
+info.appearance.fashion_wuqi=v.img_id
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_SHIZHUANG_PART_1 then
+info.appearance.fashion_body=v.img_id
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_JINGLING then
+sprit_res_id=v.img_res_id
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_XIANNV then
+goddess_res_id=v.img_res_id
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_FIGHT_MOUNT then
+fight_mount_res_id=v.img_res_id
+elseif v.suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_MOUNT then
+mount_res_id=v.img_res_id
+end
+end
+local list={}
+list.role_info=info
+list.sprit_res_id=sprit_res_id
+list.goddess_res_id=goddess_res_id
+list.mount_res_id=mount_res_id
+list.fight_mount_res_id=fight_mount_res_id
+return list
+end
+function ClothespressData:GetSuitAttrDataListBySuitIndex(suit_index)
+local data_ist={}
+local suit_cfg=self:GetAllSuitCfg()
+if nil==suit_index or nil==next(self.suit_cfg)or nil==self.suit_cfg[suit_index]then
+return data_ist
+end
+local desc=self.suit_cfg[suit_index].suit_effect or""
+local attr=self:GetSingleSuitAttrySuitIndex(suit_index)
+local part_num=self:GetSingleSuitPartNumBySuitIndex(suit_index)
+local active_part_num=self:GetSingleSuitActivePartNum(suit_index)
+data_ist.desc=desc
+data_ist.attr=attr
+data_ist.part_num=part_num
+data_ist.active_part_num=active_part_num
+return data_ist
+end
+function ClothespressData:GetAttrList()
+local attr={}
+attr.sheng_ming=0
+attr.gong_ji=0
+attr.fang_yu=0
+attr.power=0
+return attr
+end
+function ClothespressData:GetSingleSuitAttrySuitIndex(suit_index)
+local attr=self:GetAttrList()
+local single_suit_cfg=self:GetSingleSuitPartCfgBySuitIndex(suit_index)
+for k,v in pairs(single_suit_cfg)do
+local img_id=v.img_id or 0
+local suit_system_type=v.suit_system_type or 0
+local single_attr=self:GetSingleSuitPartAttr(img_id,suit_system_type)
+attr.sheng_ming=attr.sheng_ming+single_attr.sheng_ming
+attr.gong_ji=attr.gong_ji+single_attr.gong_ji
+attr.fang_yu=attr.fang_yu+single_attr.fang_yu
+attr.power=attr.power+single_attr.power
+end
+return attr
+end
+function ClothespressData:GetSingleSuitPartAttr(img_id,suit_system_type)
+local fight_power=0
+local cfg={}
+local attr=self:GetAttrList()
+if suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_CLOAK then
+cfg=CloakData.Instance:GetSpecialImageUpgradeInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_FIGHT_MOUNT then
+cfg=FightMountData.Instance:GetSpecialImageUpgradeInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_FOOTPRINT then
+cfg=FootData.Instance:GetSpecialImageUpgradeInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_HALO then
+cfg=HaloData.Instance:GetSpecialImageUpgradeInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_LINGZHU then
+cfg=LingZhuData.Instance:GetHuanHuaCfgInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_MASK then
+cfg=MaskData.Instance:GetHuanHuaCfgInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_MOUNT then
+cfg=MountData.Instance:GetSpecialImageUpgradeInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_QILINBI then
+cfg=QilinBiData.Instance:GetHuanHuaCfgInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_SHENGONG then
+cfg=ShengongData.Instance:GetSpecialImageUpgradeInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_SHENYI then
+cfg=ShenyiData.Instance:GetSpecialImageUpgradeInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_TOUSHI then
+cfg=TouShiData.Instance:GetHuanHuaCfgInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_WING then
+cfg=WingData.Instance:GetSpecialImageUpgradeInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_XIANBAO then
+cfg=XianBaoData.Instance:GetHuanHuaCfgInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_YAOSHI then
+cfg=WaistData.Instance:GetHuanHuaCfgInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_JINGLING then
+cfg=SpiritData.Instance:GetSpiritHuanhuaCfgById(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_XIANNV then
+cfg=GoddessData.Instance:GetXianNvHuanHuaLevelCfg(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_SHIZHUANG_PART_0 then
+cfg=FashionData.Instance:GetFashionUpgradeCfg(img_id,0,false,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_SHIZHUANG_PART_1 then
+cfg=FashionData.Instance:GetFashionUpgradeCfg(img_id,1,false,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_MULIT_MOUNT then
+cfg=MultiMountData.Instance:GetSpecialImageUpgradeInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_LINGGONG then
+cfg=LingGongData.Instance:GetHuanHuaCfgInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_LINGQI then
+cfg=LingQiData.Instance:GetHuanHuaCfgInfo(img_id,1)
+elseif suit_system_type==SPECIAL_IMG_TYPE.SPECIAL_IMG_TYPE_LINGCHONG then
+cfg=LingChongData.Instance:GetHuanHuaCfgInfo(img_id,1)
+end
+if nil==cfg then return attr end
+local attr_cfg=CommonDataManager.GetAttributteByClass(cfg)
+fight_power=CommonDataManager.GetCapabilityCalculation(attr_cfg)
+if attr_cfg.max_hp then
+attr.sheng_ming=attr_cfg.max_hp
+attr.gong_ji=attr_cfg.gong_ji
+attr.fang_yu=attr_cfg.fang_yu
+end
+attr.power=fight_power
+return attr
+end

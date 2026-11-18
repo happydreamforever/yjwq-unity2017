@@ -1,0 +1,358 @@
+SCGuajiBossCount=SCGuajiBossCount or BaseClass(BaseProtocolStruct)
+function SCGuajiBossCount:__init()
+self.msg_type=8510
+end
+function SCGuajiBossCount:Decode()
+self.boss_count_list={}
+for i=1,GameEnum.GUAJI_SCENE_COUNT do
+self.boss_count_list[i]=MsgAdapter.ReadShort()
+end
+self.reserve_ch=MsgAdapter.ReadShort()
+end
+CSGetGuajiBossCount=CSGetGuajiBossCount or BaseClass(BaseProtocolStruct)
+function CSGetGuajiBossCount:__init()
+self.msg_type=8511
+self.scene_id_list={}
+self.reserve_ch=0
+end
+function CSGetGuajiBossCount:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+for i=1,GameEnum.GUAJI_SCENE_COUNT do
+MsgAdapter.WriteShort(self.scene_id_list[i])
+end
+MsgAdapter.WriteShort(self.reserve_ch)
+end
+SCGuajiBossRefresh=SCGuajiBossRefresh or BaseClass(BaseProtocolStruct)
+function SCGuajiBossRefresh:__init()
+self.msg_type=8513
+end
+function SCGuajiBossRefresh:Decode()
+self.scene_id=MsgAdapter.ReadShort()
+self.boss_id=MsgAdapter.ReadUShort()
+end
+SCHuguozhiliInfo=SCHuguozhiliInfo or BaseClass(BaseProtocolStruct)
+function SCHuguozhiliInfo:__init()
+self.msg_type=8514
+end
+function SCHuguozhiliInfo:Decode()
+self.today_die_times=MsgAdapter.ReadInt()
+self.today_active_times=MsgAdapter.ReadInt()
+self.active_buff_timestamp=MsgAdapter.ReadUInt()
+end
+CSHuguozhiliReq=CSHuguozhiliReq or BaseClass(BaseProtocolStruct)
+function CSHuguozhiliReq:__init()
+self.msg_type=8515
+self.opera_type=0
+end
+function CSHuguozhiliReq:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.opera_type)
+end
+CSShenqiOperaReq=CSShenqiOperaReq or BaseClass(BaseProtocolStruct)
+function CSShenqiOperaReq:__init()
+self.msg_type=8530
+end
+function CSShenqiOperaReq:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.opera_type)
+MsgAdapter.WriteInt(self.param_1)
+MsgAdapter.WriteInt(self.param_2)
+MsgAdapter.WriteInt(self.param_3)
+end
+SCShenqiAllInfo=SCShenqiAllInfo or BaseClass(BaseProtocolStruct)
+function SCShenqiAllInfo:__init()
+self.msg_type=8535
+end
+function SCShenqiAllInfo:Decode()
+self.shenbing_image_flag_low=MsgAdapter.ReadUInt()or 0
+self.shenbing_image_flag_high=MsgAdapter.ReadUInt()or 0
+self.shenbing_texiao_flag_low=MsgAdapter.ReadUInt()or 0
+self.shenbing_texiao_flag_high=MsgAdapter.ReadUInt()or 0
+self.baojia_image_flag_low=MsgAdapter.ReadUInt()or 0
+self.baojia_image_flag_high=MsgAdapter.ReadUInt()or 0
+self.baojia_texiao_flag_low=MsgAdapter.ReadUInt()or 0
+self.baojia_texiao_flag_high=MsgAdapter.ReadUInt()or 0
+self.shenbing_cur_image_id=MsgAdapter.ReadChar()
+self.shenbing_cur_texiao_id=MsgAdapter.ReadChar()
+self.baojia_cur_image_id=MsgAdapter.ReadChar()
+self.baojia_cur_texiao_id=MsgAdapter.ReadChar()
+self.shenbing_list={}
+for i=0,GameEnum.SHENQI_SUIT_NUM_MAX-1 do
+local vo={}
+vo.level=MsgAdapter.ReadShort()
+MsgAdapter.ReadShort()
+vo.exp=MsgAdapter.ReadInt()
+vo.quality_list={}
+for j=1,GameEnum.SHENQI_PART_TYPE_MAX do
+vo.quality_list[j]=MsgAdapter.ReadChar()
+end
+self.shenbing_list[i]=vo
+end
+self.baojia_list={}
+for i=0,GameEnum.SHENQI_SUIT_NUM_MAX-1 do
+local vo={}
+vo.level=MsgAdapter.ReadShort()
+MsgAdapter.ReadShort()
+vo.exp=MsgAdapter.ReadInt()
+vo.quality_list={}
+for j=1,GameEnum.SHENQI_PART_TYPE_MAX do
+vo.quality_list[j]=MsgAdapter.ReadChar()
+end
+self.baojia_list[i]=vo
+end
+end
+SCShenqiSingleInfo=SCShenqiSingleInfo or BaseClass(BaseProtocolStruct)
+function SCShenqiSingleInfo:__init()
+self.msg_type=8536
+end
+function SCShenqiSingleInfo:Decode()
+self.info_type=MsgAdapter.ReadShort()
+self.item_index=MsgAdapter.ReadShort()
+self.shenqi_item={}
+self.shenqi_item.level=MsgAdapter.ReadShort()
+MsgAdapter.ReadShort()
+self.shenqi_item.exp=MsgAdapter.ReadInt()
+self.shenqi_item.quality_list={}
+for i=1,GameEnum.SHENQI_PART_TYPE_MAX do
+self.shenqi_item.quality_list[i]=MsgAdapter.ReadChar()
+end
+end
+SCShenqiImageInfo=SCShenqiImageInfo or BaseClass(BaseProtocolStruct)
+function SCShenqiImageInfo:__init()
+self.msg_type=8537
+end
+function SCShenqiImageInfo:Decode()
+self.info_type=MsgAdapter.ReadShort()
+self.cur_use_imgage_id=MsgAdapter.ReadChar()
+self.cur_use_texiao_id=MsgAdapter.ReadChar()
+self.image_active_flag_low=MsgAdapter.ReadUInt()
+self.image_active_flag_high=MsgAdapter.ReadUInt()
+self.texiao_active_flag_low=MsgAdapter.ReadUInt()
+self.texiao_active_flag_high=MsgAdapter.ReadUInt()
+end
+SCShenqiDecomposeResult=SCShenqiDecomposeResult or BaseClass(BaseProtocolStruct)
+function SCShenqiDecomposeResult:__init()
+self.msg_type=8538
+end
+function SCShenqiDecomposeResult:Decode()
+self.item_count=MsgAdapter.ReadInt()
+self.item_list={}
+for i=1,self.item_count do
+local vo={}
+vo.item_id=MsgAdapter.ReadInt()
+vo.num=MsgAdapter.ReadShort()
+vo.is_bind=MsgAdapter.ReadChar()
+vo.reserve_ch=MsgAdapter.ReadChar()
+self.item_list[i]=vo
+end
+end
+CSFishingOperaReq=CSFishingOperaReq or BaseClass(BaseProtocolStruct)
+function CSFishingOperaReq:__init()
+self.msg_type=9055
+self.opera_type=0
+self.param1=0
+self.param2=0
+end
+function CSFishingOperaReq:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.opera_type)
+MsgAdapter.WriteInt(self.param1)
+MsgAdapter.WriteInt(self.param2)
+end
+SCFishingUserInfo=SCFishingUserInfo or BaseClass(BaseProtocolStruct)
+function SCFishingUserInfo:__init()
+self.msg_type=9060
+end
+function SCFishingUserInfo:Decode()
+self.role_id=MsgAdapter.ReadUInt()
+self.plat_id=MsgAdapter.ReadUInt()
+self.uuid=self.role_id+(self.plat_id*(2^32))
+self.fishing_status=MsgAdapter.ReadChar()
+self.special_status_flag=MsgAdapter.ReadUChar()
+self.least_count_cfg_index=MsgAdapter.ReadChar()
+self.is_fish_event=MsgAdapter.ReadChar()
+self.is_consumed_auto_fishing=MsgAdapter.ReadChar()
+MsgAdapter.ReadChar()
+MsgAdapter.ReadChar()
+MsgAdapter.ReadChar()
+self.auto_pull_timestamp=MsgAdapter.ReadUInt()
+self.special_status_oil_end_timestamp=MsgAdapter.ReadUInt()
+self.fish_num_list={}
+for i=1,GameEnum.FISHING_FISH_TYPE_MAX_COUNT do
+self.fish_num_list[i]=MsgAdapter.ReadInt()
+end
+self.gear_num_list={}
+for i=1,GameEnum.FISHING_GEAR_MAX_COUNT do
+self.gear_num_list[i]=MsgAdapter.ReadInt()
+end
+self.steal_fish_count=MsgAdapter.ReadUInt()
+self.be_stealed_fish_count=MsgAdapter.ReadUInt()
+self.buy_steal_count=MsgAdapter.ReadUInt()
+self.news_count=MsgAdapter.ReadUInt()
+self.news_list={}
+for i=1,self.news_count do
+local vo={}
+vo.news_type=MsgAdapter.ReadShort()
+vo.fish_type=MsgAdapter.ReadShort()
+vo.user_name=MsgAdapter.ReadStrN(32)
+self.news_list[i]=vo
+end
+end
+SCFishingCheckEventResult=SCFishingCheckEventResult or BaseClass(BaseProtocolStruct)
+function SCFishingCheckEventResult:__init()
+self.msg_type=9061
+end
+function SCFishingCheckEventResult:Decode()
+self.event_type=MsgAdapter.ReadShort()
+self.param1=MsgAdapter.ReadShort()
+self.param2=MsgAdapter.ReadShort()
+self.param3=MsgAdapter.ReadShort()
+end
+SCFishingGearUseResult=SCFishingGearUseResult or BaseClass(BaseProtocolStruct)
+function SCFishingGearUseResult:__init()
+self.msg_type=9062
+end
+function SCFishingGearUseResult:Decode()
+self.gear_type=MsgAdapter.ReadShort()
+self.param1=MsgAdapter.ReadShort()
+self.param2=MsgAdapter.ReadShort()
+self.param3=MsgAdapter.ReadShort()
+end
+SCFishingEventBigFish=SCFishingEventBigFish or BaseClass(BaseProtocolStruct)
+function SCFishingEventBigFish:__init()
+self.msg_type=9063
+end
+function SCFishingEventBigFish:Decode()
+self.owner_uid=MsgAdapter.ReadInt()
+end
+SCFishingTeamMemberInfo=SCFishingTeamMemberInfo or BaseClass(BaseProtocolStruct)
+function SCFishingTeamMemberInfo:__init()
+self.msg_type=9064
+end
+function SCFishingTeamMemberInfo:Decode()
+self.member_count=MsgAdapter.ReadInt()
+self.member_uid_1=MsgAdapter.ReadInt()
+self.least_count_cfg_index_1=MsgAdapter.ReadInt()
+self.fish_num_list_1={}
+for i=1,GameEnum.FISHING_FISH_TYPE_MAX_COUNT do
+self.fish_num_list_1[i]=MsgAdapter.ReadInt()
+end
+self.member_uid_2=MsgAdapter.ReadInt()
+self.least_count_cfg_index_2=MsgAdapter.ReadInt()
+self.fish_num_list_2={}
+for i=1,GameEnum.FISHING_FISH_TYPE_MAX_COUNT do
+self.fish_num_list_2[i]=MsgAdapter.ReadInt()
+end
+self.member_uid_3=MsgAdapter.ReadInt()
+self.least_count_cfg_index_3=MsgAdapter.ReadInt()
+self.fish_num_list_3={}
+for i=1,GameEnum.FISHING_FISH_TYPE_MAX_COUNT do
+self.fish_num_list_3[i]=MsgAdapter.ReadInt()
+end
+end
+SCFishingFishInfo=SCFishingFishInfo or BaseClass(BaseProtocolStruct)
+function SCFishingFishInfo:__init()
+self.msg_type=9065
+end
+function SCFishingFishInfo:Decode()
+self.uid=MsgAdapter.ReadInt()
+self.least_count_cfg_index=MsgAdapter.ReadInt()
+self.fish_num_list={}
+end
+SCFishingRandUserInfo=SCFishingRandUserInfo or BaseClass(BaseProtocolStruct)
+function SCFishingRandUserInfo:__init()
+self.msg_type=9066
+end
+function SCFishingRandUserInfo:Decode()
+self.user_count=MsgAdapter.ReadInt()
+self.user_info_list={}
+for i=1,GameEnum.FISHING_RAND_ROLE_NUM do
+local vo={}
+vo.uid=MsgAdapter.ReadInt()
+vo.user_name=MsgAdapter.ReadStrN(32)
+vo.prof=MsgAdapter.ReadShort()
+vo.least_count_cfg_index=MsgAdapter.ReadShort()
+vo.fish_num_list={}
+for j=1,GameEnum.FISHING_FISH_TYPE_MAX_COUNT do
+vo.fish_num_list[j]=MsgAdapter.ReadInt()
+end
+self.user_info_list[i]=vo
+end
+end
+SCFishingScoreInfo=SCFishingScoreInfo or BaseClass(BaseProtocolStruct)
+function SCFishingScoreInfo:__init()
+self.msg_type=9067
+end
+function SCFishingScoreInfo:Decode()
+self.fishing_score=MsgAdapter.ReadInt()
+end
+SCFishingStealResult=SCFishingStealResult or BaseClass(BaseProtocolStruct)
+function SCFishingStealResult:__init()
+self.msg_type=9068
+end
+function SCFishingStealResult:Decode()
+self.is_succ=MsgAdapter.ReadShort()
+self.fish_type=MsgAdapter.ReadShort()
+self.fish_num=MsgAdapter.ReadInt()
+end
+SCFishingGetFishBrocast=SCFishingGetFishBrocast or BaseClass(BaseProtocolStruct)
+function SCFishingGetFishBrocast:__init()
+self.msg_type=9069
+end
+function SCFishingGetFishBrocast:Decode()
+self.uid=MsgAdapter.ReadInt()
+self.get_fish_type=MsgAdapter.ReadInt()
+end
+SCCrossFishingScoreRankList=SCCrossFishingScoreRankList or BaseClass(BaseProtocolStruct)
+function SCCrossFishingScoreRankList:__init()
+self.msg_type=9070
+end
+function SCCrossFishingScoreRankList:Decode()
+self.fish_rank_count=MsgAdapter.ReadInt()
+self.fish_rank_list={}
+for i=1,self.fish_rank_count do
+self.fish_rank_list[i]={}
+self.fish_rank_list[i].rank_index=i
+self.fish_rank_list[i].user_name=MsgAdapter.ReadStrN(32)
+self.fish_rank_list[i].role_id=MsgAdapter.ReadUInt()
+self.fish_rank_list[i].plat_id=MsgAdapter.ReadUInt()
+self.fish_rank_list[i].uid=self.fish_rank_list[i].role_id+(self.fish_rank_list[i].plat_id*(2^32))
+self.fish_rank_list[i].total_score=MsgAdapter.ReadInt()
+end
+end
+SCFishingScoreStageInfo=SCFishingScoreStageInfo or BaseClass(BaseProtocolStruct)
+function SCFishingScoreStageInfo:__init()
+self.msg_type=9071
+end
+function SCFishingScoreStageInfo:Decode()
+self.cur_score_stage=MsgAdapter.ReadInt()
+self.fishing_score=MsgAdapter.ReadInt()
+end
+SCFishingStatusNotify=SCFishingStatusNotify or BaseClass(BaseProtocolStruct)
+function SCFishingStatusNotify:__init()
+self.msg_type=9072
+end
+function SCFishingStatusNotify:Decode()
+self.obj_id=MsgAdapter.ReadInt()
+self.status=MsgAdapter.ReadInt()
+end
+SCFishingStealInfo=SCFishingStealInfo or BaseClass(BaseProtocolStruct)
+function SCFishingStealInfo:__init()
+self.msg_type=9073
+end
+function SCFishingStealInfo:Decode()
+self.cur_score_stage=MsgAdapter.ReadStrN(32)
+self.be_stolen_name=MsgAdapter.ReadStrN(32)
+self.fish_type=MsgAdapter.ReadShort()
+self.fish_num=MsgAdapter.ReadShort()
+end
+SCFishingConfirmResult=SCFishingConfirmResult or BaseClass(BaseProtocolStruct)
+function SCFishingConfirmResult:__init()
+self.msg_type=9074
+end
+function SCFishingConfirmResult:Decode()
+self.confirm_type=MsgAdapter.ReadShort()
+self.short_param_1=MsgAdapter.ReadUShort()
+self.param_2=MsgAdapter.ReadShort()
+self.param_3=MsgAdapter.ReadShort()
+end

@@ -1,0 +1,720 @@
+SCHunyanGuestBless=SCHunyanGuestBless or BaseClass(BaseProtocolStruct)
+function SCHunyanGuestBless:__init()
+self.msg_type=2701
+self.uid=0
+self.name=""
+self.length=""
+self.chat_msg={}
+end
+function SCHunyanGuestBless:Decode()
+self.uid=MsgAdapter.ReadInt()
+self.name=MsgAdapter.ReadStrN(32)
+self.length=MsgAdapter.ReadInt()
+self.chat_msg=MsgAdapter.ReadStrN(self.length)
+end
+SCWelfareInfo=SCWelfareInfo or BaseClass(BaseProtocolStruct)
+function SCWelfareInfo:__init()
+self.msg_type=2706
+self.sign_in_days=0
+end
+function SCWelfareInfo.DailyFindRewardItem()
+local stu={}
+stu.find_type=MsgAdapter.ReadShort()
+stu.role_level=MsgAdapter.ReadShort()
+stu.find_times=MsgAdapter.ReadShort()
+stu.reserve_sh=MsgAdapter.ReadShort()
+stu.exp=MsgAdapter.ReadLL()
+stu.bind_coin=MsgAdapter.ReadInt()
+stu.honor=MsgAdapter.ReadInt()
+stu.guild_gongxian=MsgAdapter.ReadInt()
+stu.gold_need=MsgAdapter.ReadInt()
+stu.coin_need=MsgAdapter.ReadInt()
+stu.item_count=MsgAdapter.ReadInt()
+stu.item_list={}
+local ITEM_MAX_COUNT=8
+for i=1,ITEM_MAX_COUNT do
+local itemvo={}
+itemvo.item_id=MsgAdapter.ReadUShort()
+itemvo.is_bind=MsgAdapter.ReadChar()
+MsgAdapter.ReadChar()
+itemvo.num=MsgAdapter.ReadInt()
+if i<=stu.item_count then
+table.insert(stu.item_list,itemvo)
+end
+end
+return stu
+end
+function SCWelfareInfo:Decode()
+self.notify_reson=MsgAdapter.ReadInt()
+self.offline_timestamp=MsgAdapter.ReadInt()
+self.offline_exp=MsgAdapter.ReadLL()
+self.offline_mojing=MsgAdapter.ReadInt()
+local old_sign_flag=self.sign_in_days
+self.sign_in_days=MsgAdapter.ReadUInt()
+self.change_sign_flag=self.sign_in_days-old_sign_flag
+self.sign_in_reward_mark=MsgAdapter.ReadUInt()
+self.activity_find_flag=MsgAdapter.ReadUInt()
+self.activity_join_flag=MsgAdapter.ReadUInt()
+self.auto_activity_flag=MsgAdapter.ReadUInt()
+self.today_online_time=MsgAdapter.ReadUInt()
+self.old_online_reward_mark=self.online_reward_mark or 0
+self.online_reward_mark=MsgAdapter.ReadUInt()
+self.chongzhi_flag=MsgAdapter.ReadChar()
+self.continuous_sign_in_days=MsgAdapter.ReadChar()
+self.sign_in_today_times=MsgAdapter.ReadChar()
+local list_num=MsgAdapter.ReadChar()
+self.happy_tree_level=MsgAdapter.ReadInt()
+self.happy_tree_growth_val_list={}
+for i=1,GameEnum.MAX_GROWTH_VALUE_GET_TYPE do
+if i<=list_num then
+self.happy_tree_growth_val_list[i]=MsgAdapter.ReadShort()
+else
+MsgAdapter.ReadShort()
+end
+end
+self.happy_tree_reward=MsgAdapter.ReadShort()
+self.chongjihaoli_reward_mark=MsgAdapter.ReadShort()
+self.total_happy_tree_growth_val=MsgAdapter.ReadInt()
+self.accmulation_signin_days=MsgAdapter.ReadInt()
+local list_count=#(WelfareData.Instance:GetLevelRewardCfg())
+self.chongjihaoji_record_list={}
+for i=1,GameEnum.MAX_CHONGJIHAOLI_RECORD_COUNT do
+if i<=list_count then
+table.insert(self.chongjihaoji_record_list,MsgAdapter.ReadInt())
+else
+MsgAdapter.ReadInt()
+end
+end
+self.daily_find_count=MsgAdapter.ReadInt()
+self.daily_find_list={}
+for i=1,self.daily_find_count do
+local cell=SCWelfareInfo.DailyFindRewardItem()
+table.insert(self.daily_find_list,cell)
+end
+end
+SCActiveDegreeInfo=SCActiveDegreeInfo or BaseClass(BaseProtocolStruct)
+function SCActiveDegreeInfo:__init()
+self.msg_type=2707
+self.total_degree=0
+self.reward_flags={}
+self.degree_list={}
+end
+function SCActiveDegreeInfo:Decode()
+local old_total_degree=self.total_degree
+self.total_degree=MsgAdapter.ReadInt()
+self.is_change=(self.total_degree-old_total_degree)>0
+self.activedegree_fetch_flag_low=MsgAdapter.ReadUInt()
+self.activedegree_fetch_flag_high=MsgAdapter.ReadUInt()
+self.reward_flags={}
+for i=1,COMMON_CONSTS.ACTIVEDEGREE_REWARD_ITEM_MAX_NUM do
+self.reward_flags[i]=MsgAdapter.ReadChar()
+end
+self.degree_list={}
+for i=0,(COMMON_CONSTS.ACTIVEDEGREE_MAX_TYPE-1)do
+self.degree_list[i]=MsgAdapter.ReadChar()
+end
+self.reward_on_day_flag_list={}
+for i=1,8 do
+self.reward_on_day_flag_list[i]=MsgAdapter.ReadChar()
+end
+end
+SCOpenGameActivityInfo=SCOpenGameActivityInfo or BaseClass(BaseProtocolStruct)
+function SCOpenGameActivityInfo:__init()
+self.msg_type=2718
+end
+function SCOpenGameActivityInfo:Decode()
+self.open_act_vo={}
+self.open_act_vo.oga_capability_reward_flag=MsgAdapter.ReadInt()
+self.open_act_vo.oga_rolelevel_reward_flag=MsgAdapter.ReadInt()
+self.open_act_vo.oga_puton_equipment_reward_flag=MsgAdapter.ReadInt()
+self.open_act_vo.oga_buy_equipmentgift_flag=MsgAdapter.ReadInt()
+self.open_act_vo.total_chongzhi=MsgAdapter.ReadInt()
+self.open_act_vo.puton_equipment_act_flag=MsgAdapter.ReadInt()
+self.open_act_vo.oga_putonequipment_fetch_times={}
+for i=0,31 do
+self.open_act_vo.oga_putonequipment_fetch_times[i]=MsgAdapter.ReadShort()
+end
+self.open_act_vo.oga_capability_fetch_times={}
+for i=0,31 do
+self.open_act_vo.oga_capability_fetch_times[i]=MsgAdapter.ReadShort()
+end
+self.open_act_vo.oga_rolelevel_fetch_times={}
+for i=0,31 do
+self.open_act_vo.oga_rolelevel_fetch_times[i]=MsgAdapter.ReadShort()
+end
+end
+SCTouZiJiHuaInfo=SCTouZiJiHuaInfo or BaseClass(BaseProtocolStruct)
+function SCTouZiJiHuaInfo:__init()
+self.msg_type=2720
+self.active_plan_0=0
+self.active_plan_1=0
+self.active_plan_2=0
+self.new_plan_first_reward_flag=0
+self.plan_0_reward_flag=0
+self.plan_1_reward_flag=0
+self.plan_2_reward_flag=0
+self.active_highest_plan=-1
+self.buy_time=0
+self.reward_flag=0
+self.vip_reward_flag=0
+self.reward_gold_bind_flag=0
+self.list_len=0
+self.foundation_reward_times={}
+end
+function SCTouZiJiHuaInfo:Decode()
+self.foundation_reward_times={}
+self.active_plan_0=MsgAdapter.ReadChar()
+self.active_plan_1=MsgAdapter.ReadChar()
+self.active_plan_2=MsgAdapter.ReadChar()
+self.new_plan_first_reward_flag=MsgAdapter.ReadChar()
+self.plan_0_reward_flag=MsgAdapter.ReadShort()
+self.plan_1_reward_flag=MsgAdapter.ReadShort()
+self.plan_2_reward_flag=MsgAdapter.ReadShort()
+self.active_highest_plan=MsgAdapter.ReadChar()
+MsgAdapter.ReadChar()
+self.buy_time=MsgAdapter.ReadUInt()
+self.reward_flag=MsgAdapter.ReadInt()
+self.vip_reward_flag=MsgAdapter.ReadInt()
+self.reward_gold_bind_flag=MsgAdapter.ReadInt()
+self.list_len=MsgAdapter.ReadInt()
+for i=1,12 do
+if self.list_len>=i then
+self.foundation_reward_times[i]=MsgAdapter.ReadChar()
+else
+MsgAdapter.ReadChar()
+end
+end
+end
+SCTotalLoginDays=SCTotalLoginDays or BaseClass(BaseProtocolStruct)
+function SCTotalLoginDays:__init()
+self.msg_type=2727
+self.total_login_day=0
+end
+function SCTotalLoginDays:Decode()
+self.total_login_day=MsgAdapter.ReadInt()
+end
+SCTitleOwnerInfo=SCTitleOwnerInfo or BaseClass(BaseProtocolStruct)
+function SCTitleOwnerInfo:__init()
+self.msg_type=2728
+self.xianjiezhizhun_owner_uid=0
+self.xianjiezhizhun_owner_name=""
+self.junlintianxia_owner_uid=0
+self.junlintianxia_owner_name=""
+self.qingshihongyan_owner_uid=0
+self.qingshihongyan_owner_name=""
+self.fengliutitang_owner_uid=0
+self.fengliutitang_owner_name=""
+self.guosetianxiang_owner_uid=0
+self.guosetianxiang_owner_name=""
+self.kunlunzhanshen_owner_uid=0
+self.kunlunzhanshen_owner_name=""
+self.penglaizhanshen_owner_uid=0
+self.penglaizhanshen_owner_name=""
+self.cangqiongzhanshen_owner_uid=0
+self.cangqiongzhanshen_owner_name=""
+self.wangchengchengzhu_owner_uid=0
+self.wangchengchengzhu_owner_name=""
+self.zuiqiangxianmeng_owner_uid=0
+self.zuiqiangxianmeng_owner_name=""
+self.weizhencangqiong_onwer_uid=0
+self.weizhencangqiong_owner_name=""
+self.bosshunter_owner_uid=0
+self.bosshunter_owner_name=""
+self.tianxiawushuang_owner_uid=0
+self.tianxiawushuang_owner_name=""
+self.xiongbatianxia_owner_uid=0
+self.xiongbatianxia_owner_name=""
+end
+function SCTitleOwnerInfo:Decode()
+self.xianjiezhizhun_owner_uid=MsgAdapter.ReadInt()
+self.xianjiezhizhun_owner_name=MsgAdapter.ReadStrN(32)
+self.junlintianxia_owner_uid=MsgAdapter.ReadInt()
+self.junlintianxia_owner_name=MsgAdapter.ReadStrN(32)
+self.qingshihongyan_owner_uid=MsgAdapter.ReadInt()
+self.qingshihongyan_owner_name=MsgAdapter.ReadStrN(32)
+self.fengliutitang_owner_uid=MsgAdapter.ReadInt()
+self.fengliutitang_owner_name=MsgAdapter.ReadStrN(32)
+self.guosetianxiang_owner_uid=MsgAdapter.ReadInt()
+self.guosetianxiang_owner_name=MsgAdapter.ReadStrN(32)
+self.kunlunzhanshen_owner_uid=MsgAdapter.ReadInt()
+self.kunlunzhanshen_owner_name=MsgAdapter.ReadStrN(32)
+self.penglaizhanshen_owner_uid=MsgAdapter.ReadInt()
+self.penglaizhanshen_owner_name=MsgAdapter.ReadStrN(32)
+self.cangqiongzhanshen_owner_uid=MsgAdapter.ReadInt()
+self.cangqiongzhanshen_owner_name=MsgAdapter.ReadStrN(32)
+self.wangchengchengzhu_owner_uid=MsgAdapter.ReadInt()
+self.wangchengchengzhu_owner_name=MsgAdapter.ReadStrN(32)
+self.zuiqiangxianmeng_owner_uid=MsgAdapter.ReadInt()
+self.zuiqiangxianmeng_owner_name=MsgAdapter.ReadStrN(32)
+self.weizhencangqiong_onwer_uid=MsgAdapter.ReadInt()
+self.weizhencangqiong_owner_name=MsgAdapter.ReadStrN(32)
+self.bosshunter_owner_uid=MsgAdapter.ReadInt()
+self.bosshunter_owner_name=MsgAdapter.ReadStrN(32)
+self.tianxiawushuang_owner_uid=MsgAdapter.ReadInt()
+self.tianxiawushuang_owner_name=MsgAdapter.ReadStrN(32)
+self.xiongbatianxia_owner_uid=MsgAdapter.ReadInt()
+self.xiongbatianxia_owner_name=MsgAdapter.ReadStrN(32)
+end
+SCSpecialParamChange=SCSpecialParamChange or BaseClass(BaseProtocolStruct)
+function SCSpecialParamChange:__init()
+self.msg_type=2729
+self.obj_id=0
+self.reserve_sh=0
+self.param=0
+end
+function SCSpecialParamChange:Decode()
+self.obj_id=MsgAdapter.ReadUShort()
+self.reserve_sh=MsgAdapter.ReadShort()
+self.param=MsgAdapter.ReadInt()
+end
+CSMarryReq=CSMarryReq or BaseClass(BaseProtocolStruct)
+function CSMarryReq:__init()
+self.msg_type=2778
+self.marry_type=0
+self.target_uid=0
+end
+function CSMarryReq:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.marry_type)
+MsgAdapter.WriteUInt(self.target_uid)
+end
+CSMarryRet=CSMarryRet or BaseClass(BaseProtocolStruct)
+function CSMarryRet:__init()
+self.msg_type=2779
+self.marry_type=0
+self.req_uid=0
+self.is_accept=0
+end
+function CSMarryRet:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.marry_type)
+MsgAdapter.WriteInt(self.req_uid)
+MsgAdapter.WriteInt(self.is_accept)
+end
+CSFetchTouZiJiHuaReward=CSFetchTouZiJiHuaReward or BaseClass(BaseProtocolStruct)
+function CSFetchTouZiJiHuaReward:__init()
+self.msg_type=2780
+self.plan_type=0
+self.seq=0
+end
+function CSFetchTouZiJiHuaReward:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.plan_type)
+MsgAdapter.WriteShort(self.seq)
+end
+CSTouzijihuaActive=CSTouzijihuaActive or BaseClass(BaseProtocolStruct)
+function CSTouzijihuaActive:__init()
+self.msg_type=2786
+self.plan_type=0
+self.reserve_sh=0
+end
+function CSTouzijihuaActive:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.plan_type)
+MsgAdapter.WriteShort(self.reserve_sh)
+end
+CSNewTouzijihuaOperate=CSNewTouzijihuaOperate or BaseClass(BaseProtocolStruct)
+function CSNewTouzijihuaOperate:__init()
+self.msg_type=2787
+self.operate_type=0
+self.param=0
+end
+function CSNewTouzijihuaOperate:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.operate_type)
+MsgAdapter.WriteShort(self.param)
+end
+CSSpeaker=CSSpeaker or BaseClass(BaseProtocolStruct)
+function CSSpeaker:__init()
+self.msg_type=2750
+self.content_type=0
+self.speaker_type=0
+self.is_auto_buy=0
+self.speaker_msg=""
+end
+function CSSpeaker:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteChar(self.content_type)
+MsgAdapter.WriteChar(self.speaker_type)
+MsgAdapter.WriteShort(0)
+MsgAdapter.WriteInt(self.is_auto_buy)
+MsgAdapter.WriteStr(self.speaker_msg)
+end
+CSGetOfflineExp=CSGetOfflineExp or BaseClass(BaseProtocolStruct)
+function CSGetOfflineExp:__init()
+self.msg_type=2751
+self.type=0
+end
+function CSGetOfflineExp:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.type)
+end
+SCSupplyInfo=SCSupplyInfo or BaseClass(BaseProtocolStruct)
+function SCSupplyInfo:__init()
+self.msg_type=2726
+self.supply_type_max=2
+end
+function SCSupplyInfo:Decode()
+self.supply_list={}
+for i=1,self.supply_type_max do
+self.supply_list[i]={}
+self.supply_list[i].supply_left_value=MsgAdapter.ReadInt()
+self.supply_list[i].supply_range_per=MsgAdapter.ReadInt()
+end
+end
+CSFetchVipLevelReward=CSFetchVipLevelReward or BaseClass(BaseProtocolStruct)
+function CSFetchVipLevelReward:__init()
+self.msg_type=2769
+self.seq=0
+end
+function CSFetchVipLevelReward:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.seq)
+MsgAdapter.WriteShort(0)
+end
+CSFetchVipWeekReward=CSFetchVipWeekReward or BaseClass(BaseProtocolStruct)
+function CSFetchVipWeekReward:__init()
+self.msg_type=6615
+end
+function CSFetchVipWeekReward:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+end
+CSEvaluateRole=CSEvaluateRole or BaseClass(BaseProtocolStruct)
+function CSEvaluateRole:__init()
+self.msg_type=2771
+self.uid=0
+self.rank_type=0
+self.reserve_sh=0
+end
+function CSEvaluateRole:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.uid)
+MsgAdapter.WriteShort(self.rank_type)
+MsgAdapter.WriteShort(self.reserve_sh)
+end
+CSSupplyBuyItem=CSSupplyBuyItem or BaseClass(BaseProtocolStruct)
+function CSSupplyBuyItem:__init()
+self.msg_type=2772
+self.supply_type=0
+self.index=0
+self.is_use_no_bind_gold=0
+self.reserver_1=0
+self.reserve_2=0
+end
+function CSSupplyBuyItem:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.supply_type)
+MsgAdapter.WriteInt(self.index)
+MsgAdapter.WriteInt(self.is_use_no_bind_gold)
+MsgAdapter.WriteInt(self.reserver_1)
+MsgAdapter.WriteInt(self.reserve_2)
+end
+CSSupplySetRecoverRangePer=CSSupplySetRecoverRangePer or BaseClass(BaseProtocolStruct)
+function CSSupplySetRecoverRangePer:__init()
+self.msg_type=2773
+self.supply_type=0
+self.recover_range_per=0
+end
+function CSSupplySetRecoverRangePer:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.supply_type)
+MsgAdapter.WriteInt(self.recover_range_per)
+end
+CSWelfareSignInReward=CSWelfareSignInReward or BaseClass(BaseProtocolStruct)
+function CSWelfareSignInReward:__init()
+self.msg_type=2756
+self.request_type=0
+self.part=0
+self.is_quick_sign=0
+end
+function CSWelfareSignInReward:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.request_type)
+MsgAdapter.WriteShort(self.part)
+MsgAdapter.WriteInt(self.is_quick_sign)
+end
+CSWelfareSignInFindBack=CSWelfareSignInFindBack or BaseClass(BaseProtocolStruct)
+function CSWelfareSignInFindBack:__init()
+self.msg_type=2757
+self.day=0
+self.reserve_sh=0
+end
+function CSWelfareSignInFindBack:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.day)
+MsgAdapter.WriteShort(self.reserve_sh)
+end
+CSWelfareUplevelReward=CSWelfareUplevelReward or BaseClass(BaseProtocolStruct)
+function CSWelfareUplevelReward:__init()
+self.msg_type=2755
+self.seq=0
+self.reserve_sh=0
+end
+function CSWelfareUplevelReward:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.seq)
+MsgAdapter.WriteShort(self.reserve_sh)
+end
+CSFetchSevenDayLoginReward=CSFetchSevenDayLoginReward or BaseClass(BaseProtocolStruct)
+function CSFetchSevenDayLoginReward:__init()
+self.msg_type=2754
+self.fetch_day=-1
+end
+function CSFetchSevenDayLoginReward:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.fetch_day)
+end
+SCSevenDayLoginRewardInfo=SCSevenDayLoginRewardInfo or BaseClass(BaseProtocolStruct)
+function SCSevenDayLoginRewardInfo:__init()
+self.msg_type=2721
+end
+function SCSevenDayLoginRewardInfo:Decode()
+self.notify_reason=MsgAdapter.ReadInt()
+self.account_total_login_daycount=MsgAdapter.ReadInt()
+self.seven_day_login_fetch_reward_mark=MsgAdapter.ReadInt()
+end
+CSActiveFetchReward=CSActiveFetchReward or BaseClass(BaseProtocolStruct)
+function CSActiveFetchReward:__init()
+self.msg_type=2767
+end
+function CSActiveFetchReward:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.operate_type)
+MsgAdapter.WriteInt(self.param)
+end
+CSGetDailyFindWelfare=CSGetDailyFindWelfare or BaseClass(BaseProtocolStruct)
+function CSGetDailyFindWelfare:__init()
+self.msg_type=2753
+self.dailyfind_type=0
+self.get_type=0
+self.reserved=0
+end
+function CSGetDailyFindWelfare:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteChar(self.dailyfind_type)
+MsgAdapter.WriteChar(self.get_type)
+MsgAdapter.WriteShort(self.reserved)
+end
+SCDailyFindItemChange=SCDailyFindItemChange or BaseClass(BaseProtocolStruct)
+function SCDailyFindItemChange:__init()
+self.msg_type=2711
+self.dailyfind_type=0
+self.result=0
+self.reserved=0
+end
+function SCDailyFindItemChange:Decode()
+self.dailyfind_type=MsgAdapter.ReadChar()
+self.result=MsgAdapter.ReadChar()
+self.reserved=MsgAdapter.ReadShort()
+end
+CSWelfareActivityFind=CSWelfareActivityFind or BaseClass(BaseProtocolStruct)
+function CSWelfareActivityFind:__init()
+self.msg_type=2758
+self.find_type=0
+self.is_free=0
+self.reserve_ch=0
+end
+function CSWelfareActivityFind:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.find_type)
+MsgAdapter.WriteChar(self.is_free)
+MsgAdapter.WriteChar(self.reserve_ch)
+end
+CSTitleOwnerInfoReq=CSTitleOwnerInfoReq or BaseClass(BaseProtocolStruct)
+function CSTitleOwnerInfoReq:__init()
+self.msg_type=2781
+end
+function CSTitleOwnerInfoReq:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+end
+CSMarryHunyanBless=CSMarryHunyanBless or BaseClass(BaseProtocolStruct)
+function CSMarryHunyanBless:__init()
+self.msg_type=2783
+self.merry_uid=0
+self.zhufu_type=0
+self.contenttxt_len=0
+self.contenttxt=""
+end
+function CSMarryHunyanBless:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.merry_uid)
+MsgAdapter.WriteInt(self.zhufu_type)
+MsgAdapter.WriteInt(self.contenttxt_len)
+MsgAdapter.WriteStr(self.contenttxt)
+end
+CSMarryHunyanOpera=CSMarryHunyanOpera or BaseClass(BaseProtocolStruct)
+function CSMarryHunyanOpera:__init()
+self.msg_type=2782
+self.opera_type=0
+self.opera_param=0
+self.invited_uid=0
+self.content=""
+self.opera_param1=0
+self.opera_param2=0
+end
+function CSMarryHunyanOpera:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.opera_type)
+MsgAdapter.WriteInt(self.invited_uid)
+MsgAdapter.WriteInt(self.opera_param)
+MsgAdapter.WriteInt(self.opera_param1)
+MsgAdapter.WriteInt(self.opera_param2)
+MsgAdapter.WriteStrN(self.content,self.opera_param)
+end
+CSJoinHunyan=CSJoinHunyan or BaseClass(BaseProtocolStruct)
+function CSJoinHunyan:__init()
+self.msg_type=2784
+self.fb_key=0
+end
+function CSJoinHunyan:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.fb_key)
+end
+MENTALITY_TYPE_MAX=7
+SCMentalityList=SCMentalityList or BaseClass(BaseProtocolStruct)
+function SCMentalityList:__init()
+self.msg_type=2700
+self.cd_next_time=0
+self.curr_train_type=0
+self.is_clear_cd=0
+self.reserved_sh=0
+self.mentality_list={}
+self.wuxing_level_list={}
+end
+function SCMentalityList:Decode()
+self.cd_next_time=MsgAdapter.ReadUInt()
+self.curr_train_type=MsgAdapter.ReadInt()
+self.is_clear_cd=MsgAdapter.ReadShort()
+self.reserved_sh=MsgAdapter.ReadShort()
+self.mentality_list={}
+for i=1,MENTALITY_TYPE_MAX do
+local mentality_info={}
+mentality_info.mentality_level=MsgAdapter.ReadShort()
+mentality_info.gengu_level=MsgAdapter.ReadShort()
+mentality_info.gengu_max_level=MsgAdapter.ReadShort()
+MsgAdapter.ReadShort()
+table.insert(self.mentality_list,mentality_info)
+end
+for i=1,5 do
+MsgAdapter.ReadShort()
+end
+for i=0,GameEnum.MENTALITY_WUXING_MAX_COUNT-1 do
+self.wuxing_level_list[i]=MsgAdapter.ReadShort()
+end
+self.shuxingdan_list={}
+for i=0,GameEnum.MENTALITY_SHUXINGDAN_MAX_TYPE-1 do
+self.shuxingdan_list[i]=MsgAdapter.ReadUInt()
+end
+end
+SCMentalityYijianTishengAck=SCMentalityYijianTishengAck or BaseClass(BaseProtocolStruct)
+function SCMentalityYijianTishengAck:__init()
+self.msg_type=2714
+self.tisheng_count=0
+end
+function SCMentalityYijianTishengAck:Decode()
+self.tisheng_count=MsgAdapter.ReadInt()
+end
+CSTrainMentality=CSTrainMentality or BaseClass(BaseProtocolStruct)
+function CSTrainMentality:__init()
+self.msg_type=2760
+end
+function CSTrainMentality:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+end
+CSSpeedUpMentalityTrain=CSSpeedUpMentalityTrain or BaseClass(BaseProtocolStruct)
+function CSSpeedUpMentalityTrain:__init()
+self.msg_type=2762
+end
+function CSSpeedUpMentalityTrain:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+end
+CSMentalityYijianTisheng=CSMentalityYijianTisheng or BaseClass(BaseProtocolStruct)
+function CSMentalityYijianTisheng:__init()
+self.msg_type=2774
+end
+function CSMentalityYijianTisheng:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+end
+CSUpgradeMentalityGengu=CSUpgradeMentalityGengu or BaseClass(BaseProtocolStruct)
+function CSUpgradeMentalityGengu:__init()
+self.msg_type=2761
+self.type=0
+self.use_protect_item=0
+self.is_auto_buy=0
+end
+function CSUpgradeMentalityGengu:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.type)
+MsgAdapter.WriteShort(0)
+MsgAdapter.WriteInt(self.use_protect_item)
+MsgAdapter.WriteInt(self.is_auto_buy)
+end
+CSMentalityClearTrainCD=CSMentalityClearTrainCD or BaseClass(BaseProtocolStruct)
+function CSMentalityClearTrainCD:__init()
+self.msg_type=2777
+end
+function CSMentalityClearTrainCD:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+end
+CSXianZunKaOperaReq=CSXianZunKaOperaReq or BaseClass(BaseProtocolStruct)
+function CSXianZunKaOperaReq:__init()
+self.msg_type=2731
+end
+function CSXianZunKaOperaReq:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.opera_req_type)
+MsgAdapter.WriteShort(self.param_1)
+MsgAdapter.WriteInt(self.param_2)
+end
+SCXianZunKaAllInfo=SCXianZunKaAllInfo or BaseClass(BaseProtocolStruct)
+function SCXianZunKaAllInfo:__init()
+self.msg_type=2732
+self.forever_active_flag=0
+self.first_active_reward_flag=0
+self.daily_reward_fetch_flag=0
+self.temporary_valid_end_timestamp_list={}
+end
+function SCXianZunKaAllInfo:Decode()
+self.forever_active_flag=MsgAdapter.ReadShort()
+self.first_active_reward_flag=MsgAdapter.ReadChar()
+self.daily_reward_fetch_flag=MsgAdapter.ReadChar()
+self.temporary_valid_end_timestamp_list={}
+for i=0,XIANZUNKA_TYPE_MAX-1 do
+self.temporary_valid_end_timestamp_list[i]=MsgAdapter.ReadUInt()
+end
+end
+CSGoldVipOperaReq=CSGoldVipOperaReq or BaseClass(BaseProtocolStruct)
+function CSGoldVipOperaReq:__init()
+self.msg_type=2730
+self.opera_type=0
+self.param1=0
+self.param2=0
+end
+function CSGoldVipOperaReq:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteShort(self.opera_type)
+MsgAdapter.WriteShort(0)
+MsgAdapter.WriteShort(self.param1)
+MsgAdapter.WriteShort(self.param2)
+end
+SCGoldVipInfo=SCGoldVipInfo or BaseClass(BaseProtocolStruct)
+function SCGoldVipInfo:__init()
+self.msg_type=2451
+self.gold_vip_shop_counts_list={}
+self.gold_vip_active_timestamp=0
+self.day_score=0
+self.shop_active_grade_flag=0
+self.can_fetch_return_reward=0
+self.is_not_first_fetch_return_reward=0
+end
+function SCGoldVipInfo:Decode()
+for i=1,16 do
+self.gold_vip_shop_counts_list[i]=MsgAdapter.ReadChar()
+end
+self.gold_vip_active_timestamp=MsgAdapter.ReadUInt()
+self.day_score=MsgAdapter.ReadInt()
+self.shop_active_grade_flag=MsgAdapter.ReadChar()
+self.can_fetch_return_reward=MsgAdapter.ReadChar()
+self.is_not_first_fetch_return_reward=MsgAdapter.ReadChar()
+MsgAdapter.ReadChar()
+end

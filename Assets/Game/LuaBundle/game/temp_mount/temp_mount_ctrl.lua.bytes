@@ -1,0 +1,25 @@
+require("game/temp_mount/temp_mount_data")
+TempMountCtrl=TempMountCtrl or BaseClass(BaseController)
+function TempMountCtrl:__init()
+if TempMountCtrl.Instance then
+print_error("[TempMountCtrl]:Attempt to create singleton twice!")
+end
+TempMountCtrl.Instance=self
+self.data=TempMountData.New()
+end
+function TempMountCtrl:__delete()
+self.data:DeleteMe()
+self.data=nil
+TempMountCtrl.Instance=nil
+end
+function TempMountCtrl:OpenView()
+end
+function TempMountCtrl:CloseView()
+end
+function TempMountCtrl:GetView()
+return self.view
+end
+function TempMountCtrl:FlushView(...)
+end
+function TempMountCtrl:FlushWingView(...)
+end

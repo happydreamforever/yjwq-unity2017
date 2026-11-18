@@ -1,0 +1,353 @@
+SpecialGeneralData=SpecialGeneralData or BaseClass()
+GENERAL_TARGET_TYPE={
+BIG_TARGET=0,
+SMALL_TARGET=1,
+}
+function SpecialGeneralData:__init()
+SpecialGeneralData.Instance=self
+self.cur_used_special_img_id=0
+self.small_goal_can_fetch_flag=0
+self.small_goal_fetch_flag=0
+self.system_open_timestamp=0
+self.special_img_active_flag={}
+self.special_img_can_fetch_flag={}
+self.special_img_fetch_flag={}
+self.special_img_level_list={}
+local all_cfg=ConfigManager.Instance:GetAutoConfig("greate_soldier_config_auto")
+local special_img_cfg=all_cfg and all_cfg.special_img
+local special_image_upgrade_cfg=all_cfg and all_cfg.special_img_uplevel
+local other_cfg=all_cfg and all_cfg.other
+self.other_cfg=other_cfg or{}
+self.special_img_cfg=special_img_cfg and ListToMap(special_img_cfg,"special_img_id")or{}
+self.special_image_upgrade_cfg=special_image_upgrade_cfg and ListToMap(special_image_upgrade_cfg,"special_img_id","level")or{}
+end
+function SpecialGeneralData:__delete()
+SpecialGeneralData.Instance=nil
+end
+function SpecialGeneralData:GetSpecialImagesCfg()
+return self.special_img_cfg or{}
+end
+function SpecialGeneralData:GetSamllTargetContinueDay()
+local continue_day=self.other_cfg[1]and self.other_cfg[1].small_goal_valid_day
+return continue_day or 0
+end
+function SpecialGeneralData:GetSmallTargetRewardItemId()
+local list=self.other_cfg[1]and self.other_cfg[1].small_goal_reward_item
+local item_id=0
+if list then
+item_id=list.item_id or 0
+end
+return item_id
+end
+function SpecialGeneralData:GetSmallTargetShowTitleId()
+local res_id=self.other_cfg[1]and self.other_cfg[1].title_show
+return res_id or 0
+end
+function SpecialGeneralData:GetSmallTargetBuyPrice()
+local price=self.other_cfg[1]and self.other_cfg[1].small_goal_gold_price
+return price or 0
+end
+function SpecialGeneralData:GetSpecialImageCfgInfoByImageId(image_id)
+local cfg={}
+if nil==image_id then
+return cfg
+end
+local all_cfg=self:GetSpecialImagesCfg()
+cfg=all_cfg[image_id]or{}
+return cfg
+end
+function SpecialGeneralData:GetActiveSpecialImageNeedItemId(image_id)
+local item_id=0
+if nil==image_id then
+return item_id
+end
+local cfg=self:GetSpecialImageCfgInfoByImageId(image_id)
+item_id=cfg.item_id or 0
+return item_id
+end
+function SpecialGeneralData:GetSpecialImageFreeSystemOpenDay(image_id)
+local system_open_day=0
+if nil==image_id then
+return system_open_day
+end
+local cfg=self:GetSpecialImageCfgInfoByImageId(image_id)
+system_open_day=cfg.system_open_day or 0
+return system_open_day
+end
+function SpecialGeneralData:GetSpecialImageAttrAddPer(image_id)
+local attr_add_per=0
+if nil==image_id then
+return attr_add_per
+end
+local cfg=self:GetSpecialImageCfgInfoByImageId(image_id)
+attr_add_per=cfg.add_other_soldier_attr_per or 0
+return attr_add_per
+end
+function SpecialGeneralData:GetHuanHuaCfgInfo(image_id,grade)
+local list={}
+grade=grade or self:GetHuanHuaGrade(image_id)
+grade=grade<1 and 1 or grade
+if self.special_image_upgrade_cfg[image_id]then
+list=self.special_image_upgrade_cfg[image_id][grade]or{}
+end
+return list
+end
+function SpecialGeneralData:SetGeneralInfo(protocol)
+self.cur_used_special_img_id=protocol.cur_used_special_img_id
+self.small_goal_can_fetch_flag=protocol.small_goal_can_fetch_flag
+self.small_goal_fetch_flag=protocol.small_goal_fetch_flag
+self.system_open_timestamp=protocol.system_open_timestamp
+self.special_img_active_flag=bit:d2b(protocol.special_img_active_flag)
+self.special_img_can_fetch_flag=bit:d2b(protocol.special_img_can_fetch_flag)
+self.special_img_fetch_flag=bit:d2b(protocol.special_img_fetch_flag)
+self.special_img_level_list=protocol.special_img_level_list
+end
+function SpecialGeneralData:GetSpecialGeneraImgId()
+return 1
+end
+function SpecialGeneralData:GetCurIsUsedSpecialImgIdAndSpecialImgId()
+local is_use=false
+local cur_used_special_img_id=self.cur_used_special_img_id or 0
+if cur_used_special_img_id>0 then
+is_use=true
+cur_used_special_img_id=cur_used_special_img_id+GameEnum.MOUNT_SPECIAL_IMA_ID
+end
+return is_use,cur_used_special_img_id
+end
+function SpecialGeneralData:GetHuanHuaGrade(image_id)
+local grade=0
+if nil==self.special_img_level_list or nil==image_id or nil==self.special_img_level_list[image_id]then
+return grade
+end
+grade=self.special_img_level_list[image_id]
+return grade
+end
+function SpecialGeneralData:SmallTargetIsAchieve()
+return self.small_goal_fetch_flag>0
+end
+function SpecialGeneralData:SmallTargetIsCanFreeGet()
+return self.small_goal_can_fetch_flag>0
+end
+function SpecialGeneralData:SmallTargetFightPower()
+local id=self:GetSmallTargetShowTitleId()
+local cfg=TitleData.Instance:GetTitleCfg(id)
+local power=0
+if cfg then
+power=CommonDataManager.GetCapabilityCalculation(cfg)
+end
+return power
+end
+function SpecialGeneralData:IsShowSmallTarget()
+local image_id=self:GetSpecialGeneraImgId()
+local is_active=self:SpecialImageIsActive(image_id)
+if is_active then
+return false
+end
+local small_target_is_achieve=self:SmallTargetIsAchieve()
+if small_target_is_achieve then
+return false
+end
+local small_target_is_bag_have=self:BagIsHaveActiveNeedItem(image_id,GENERAL_TARGET_TYPE.SMALL_TARGET)
+if small_target_is_bag_have then
+return false
+end
+return true
+end
+function SpecialGeneralData:SpecialImageIsActive(image_id)
+local is_active=false
+if nil==image_id then
+return is_active
+end
+if self.special_img_active_flag[32-image_id]then
+is_active=self.special_img_active_flag[32-image_id]>0
+end
+return is_active
+end
+function SpecialGeneralData:SpecialImageIsCanFreeLingQu(image_id)
+local is_can_free_ling_qu=false
+if nil==image_id then
+return is_can_free_ling_qu
+end
+if self.special_img_can_fetch_flag[32-image_id]then
+is_can_free_ling_qu=self.special_img_can_fetch_flag[32-image_id]>0
+end
+return is_can_free_ling_qu
+end
+function SpecialGeneralData:SpecialImageIsHasLingqu(image_id)
+local is_has_ling_qu=false
+if nil==image_id then
+return is_has_ling_qu
+end
+if self.special_img_fetch_flag[32-image_id]then
+is_has_ling_qu=self.special_img_fetch_flag[32-image_id]>0
+end
+return is_has_ling_qu
+end
+function SpecialGeneralData:GetActiveFreeEndTimestamp(image_id,target_type)
+local free_end_timestamp=0
+if nil==image_id then
+return free_end_timestamp
+end
+local system_open_timestamp=self.system_open_timestamp or 0
+local free_continue_day=0
+if target_type and target_type==GENERAL_TARGET_TYPE.SMALL_TARGET then
+free_continue_day=self:GetSamllTargetContinueDay()
+else
+free_continue_day=self:GetSpecialImageFreeSystemOpenDay(image_id)
+end
+if system_open_timestamp>0 and free_continue_day~=0 then
+free_end_timestamp=system_open_timestamp+free_continue_day*60*60*24
+end
+return free_end_timestamp
+end
+function SpecialGeneralData:FreeActiveTimeIsEnd(target_type)
+local is_end=true
+local image_id=self:GetSpecialGeneraImgId()
+local end_time=self:GetActiveFreeEndTimestamp(image_id,target_type)
+local cur_time=TimeCtrl.Instance:GetServerTime()
+if end_time~=0 and cur_time<=end_time then
+is_end=false
+end
+return is_end
+end
+function SpecialGeneralData:BagIsHaveActiveNeedItem(image_id,target_type)
+local is_have=false
+local index=-1
+local sub_type=-1
+if nil==image_id then
+return is_have,index,sub_type
+end
+local active_item_id=0
+if target_type and target_type==GENERAL_TARGET_TYPE.SMALL_TARGET then
+active_item_id=self:GetSmallTargetRewardItemId(image_id)
+else
+active_item_id=self:GetActiveSpecialImageNeedItemId(image_id)
+end
+if nil==active_item_id then
+return is_have,index,sub_type
+end
+local data_list=ItemData.Instance:GetBagItemDataList()
+if nil==data_list then
+return is_have,index,sub_type
+end
+for k,v in pairs(data_list)do
+if v.item_id==active_item_id then
+is_have=true
+index=v.index
+sub_type=v.sub_type
+break
+end
+end
+return is_have,index,sub_type
+end
+function SpecialGeneralData:SpecialImageIsShowRedPoint(image_id)
+if nil==image_id then
+return false
+end
+local is_active=self:SpecialImageIsActive(image_id)
+local is_bag_have=self:BagIsHaveActiveNeedItem(image_id)
+if is_bag_have then
+return true
+end
+if is_active then
+return false
+end
+local is_has_ling_qu=self:SpecialImageIsHasLingqu(image_id)
+local is_can_free_ling_qu=self:SpecialImageIsCanFreeLingQu(image_id)
+if not is_has_ling_qu and is_can_free_ling_qu then
+return true
+end
+if is_has_ling_qu then
+return false
+end
+local big_is_have_small_target=self:BagIsHaveActiveNeedItem(image_id,GENERAL_TARGET_TYPE.SMALL_TARGET)
+local is_can_free_get_small_tagert=self:SmallTargetIsCanFreeGet()
+local small_target_is_achieve=self:SmallTargetIsAchieve()
+if not big_is_have_small_target and not small_target_is_achieve and is_can_free_get_small_tagert then
+return true
+end
+return false
+end
+function SpecialGeneralData:GetFreeActiveIsEnd(image_id)
+local is_end=true
+if nil==image_id then
+return is_end
+end
+local is_active=self:SpecialImageIsActive(image_id)
+if is_active then
+return is_end
+end
+local is_bag_have=self:BagIsHaveActiveNeedItem(image_id)
+if is_bag_have then
+return is_end
+end
+local is_has_ling_qu=self:SpecialImageIsHasLingqu(image_id)
+if is_has_ling_qu then
+return is_end
+end
+is_end=self:FreeActiveTimeIsEnd()
+return is_end
+end
+function SpecialGeneralData:GetIsUseCurSpecialImage(image_id)
+local is_use=false
+if nil==image_id then
+return is_use
+end
+local is_active=self:SpecialImageIsActive(image_id)
+if not is_active then
+return is_use
+end
+if self.cur_used_special_img_id then
+is_use=image_id==self.cur_used_special_img_id
+end
+return is_use
+end
+function SpecialGeneralData:GoldIsEnough(need_gold)
+local is_enough=false
+if nil==need_gold then
+return is_enough
+end
+local main_vo=GameVoManager.Instance:GetMainRoleVo()
+local have_gold=main_vo.gold
+is_enough=have_gold>=need_gold
+return is_enough
+end
+function SpecialGeneralData:GetSpecialImagesPower(image_id,cfg)
+local power=0
+local add_per=0
+if image_id then
+add_per=self:GetSpecialImageAttrAddPer(image_id)or 0
+end
+local num=FamousGeneralData.Instance:GetListNum()
+local add_power=0
+if num>0 then
+for i=1,num do
+local is_active=FamousGeneralData.Instance:IsActiveGeneral(i)
+if is_active then
+local base_cfg=FamousGeneralData.Instance:GetImageCfg(i)
+local active_tianshen_power=CommonDataManager.GetCapabilityCalculation(base_cfg)or 0
+add_power=add_power+active_tianshen_power*add_per*0.0001
+end
+end
+end
+local base_power=0
+if cfg and next(cfg)then
+base_power=CommonDataManager.GetCapabilityCalculation(cfg)or 0
+end
+power=power+base_power+add_power
+return power
+end
+function SpecialGeneralData:GetSmallTargetShowData(callback)
+local data_list=CommonStruct.TimeLimitTitleInfo()
+local speical_img_id=self:GetSpecialGeneraImgId()
+local end_time=self:GetActiveFreeEndTimestamp(speical_img_id,GENERAL_TARGET_TYPE.SMALL_TARGET)
+local cur_time=TimeCtrl.Instance:GetServerTime()
+local left_time=end_time-cur_time
+data_list.item_id=self:GetSmallTargetRewardItemId()
+data_list.cost=self:GetSmallTargetBuyPrice()
+data_list.left_time=left_time
+data_list.can_fetch=self:SmallTargetIsCanFreeGet()
+data_list.from_panel=TIME_LIMIT_TITLE_PANEL.GENERAL
+data_list.call_back=callback
+return data_list
+end

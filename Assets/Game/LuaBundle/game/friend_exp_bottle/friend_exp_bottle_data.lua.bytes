@@ -1,0 +1,153 @@
+FriendExpBottleData=FriendExpBottleData or BaseClass()
+function FriendExpBottleData:__init()
+if FriendExpBottleData.Instance~=nil then
+ErrorLog("[FriendExpBottleData] Attemp to create a singleton twice !")
+end
+FriendExpBottleData.Instance=self
+self.exp_bottle_limit=self:GetBottleData()
+self.other=self:GetBottleOther()
+self.max_get_times=self.exp_bottle_limit[#self.exp_bottle_limit].get_exp_times
+self.friend_callback=GlobalEventSystem:Bind(OtherEventType.FRIEND_INFO_CHANGE,BindTool.Bind(self.FriendListChange,self))
+RemindManager.Instance:Register(RemindName.FriendExpBottleView,BindTool.Bind(self.GetExpBottleRemind,self))
+self.get_exp_count=0
+self.auto_add_friend_count=0
+end
+function FriendExpBottleData:__delete()
+FriendExpBottleData.Instance=nil
+self.exp_bottle_limi=nil
+self.other=nil
+RemindManager.Instance:UnRegister(RemindName.FriendExpBottleView)
+if self.remind_text_timer then
+GlobalTimerQuest:CancelQuest(self.remind_text_timer)
+self.remind_text_timer=nil
+end
+self:UnBindFriend()
+end
+function FriendExpBottleData:GetBottleData()
+return ConfigManager.Instance:GetAutoConfig("friend_expbottle_config_auto").exp_bottle_limit
+end
+function FriendExpBottleData:GetBottleOther()
+return ConfigManager.Instance:GetAutoConfig("friend_expbottle_config_auto").other[1]
+end
+function FriendExpBottleData:GetPerMinuteExp()
+return self.other.per_minute_exp
+end
+function FriendExpBottleData:GetLevelLimit()
+if self:IsMaxTimes()then return 0 end
+local index=self.get_exp_count or 0
+return self:GetBottleData()[index+1].fetch_level_limit
+end
+function FriendExpBottleData:GetToTalExp()
+if self:IsMaxTimes()then return 0 end
+local index=self.get_exp_count or 0
+return self:GetBottleData()[index+1].exp_limit
+end
+function FriendExpBottleData:GetFriendAdd()
+return self.other.friend_extra_add_exp
+end
+function FriendExpBottleData:GetCurExp()
+return self.cur_exp or 0
+end
+function FriendExpBottleData:GetFriendLimitByCount(count)
+if self:IsMaxTimes()then return 0 end
+for k,v in pairs(self.exp_bottle_limit)do
+if v.get_exp_times==count then
+return v.min_friend_max_count
+end
+end
+return 0
+end
+function FriendExpBottleData:GetFriendLimit()
+if self:IsMaxTimes()then return 0 end
+local index=self.get_exp_count or 0
+return self:GetFriendLimitByCount(index+1)
+end
+function FriendExpBottleData:ColdTime()
+if self.next_time-TimeCtrl.Instance:GetServerTime()>0 then
+return self.next_time-TimeCtrl.Instance:GetServerTime()
+else
+return 0
+end
+end
+function FriendExpBottleData:GetFriendNum()
+local friend_list=ScoietyData.Instance:GetFriendInfo()
+local num=#friend_list+self.auto_add_friend_count
+return num
+end
+function FriendExpBottleData:BottleFull()
+if self:GetCurExp()<self:GetToTalExp()then
+return false
+else
+return true
+end
+end
+function FriendExpBottleData:ColdTimeEnd()
+return TimeCtrl.Instance:GetServerTime()>self.next_time
+end
+function FriendExpBottleData:ShowMainUIExpBottleRedPoint()
+if not OpenFunData.Instance:CheckIsHide("exp_bottle")then
+return false
+end
+if not self:CanGetExp(self:GetFriendNum())then
+if self.remind_text_timer then
+GlobalTimerQuest:CancelQuest(self.remind_text_timer)
+self.remind_text_timer=nil
+end
+if self.remind_text_timer==nil then
+self.remind_text_timer=GlobalTimerQuest:AddRunQuest(function()
+MainUICtrl.Instance:ShowEXPBottleText(self:GetFriendLimit()-self:GetFriendNum())
+end,30)
+end
+end
+if self:BottleFull()and self:CanGetExp(self:GetFriendNum())then
+MainUICtrl.Instance:ShakeExpBottle(true)
+GlobalTimerQuest:CancelQuest(self.remind_text_timer)
+self.remind_text_timer=nil
+MainUICtrl.Instance:CloseExpBottleText()
+return true
+end
+MainUICtrl.Instance:ShakeExpBottle(false)
+return false
+end
+function FriendExpBottleData:CanGetExp(friend_num)
+for k,v in pairs(self.exp_bottle_limit)do
+if v.min_friend_max_count<=friend_num and friend_num<=v.max_friend_max_count then
+if self.get_exp_count<v.get_exp_times then
+return true
+end
+end
+end
+return false
+end
+function FriendExpBottleData:IsMaxTimes()
+return self.max_get_times==self.get_exp_count
+end
+function FriendExpBottleData:IsLevelSatisfy()
+local vo=GameVoManager.Instance:GetMainRoleVo()
+return vo.level>=self:GetLevelLimit()
+end
+function FriendExpBottleData:FlushCurExp(protocol)
+self.cur_exp=protocol.exp or 0
+self.get_exp_count=protocol.get_exp_count or 0
+self.next_time=protocol.next_broadcast_time or 0
+self.auto_add_friend_count=protocol.auto_add_friend_count
+if self:IsMaxTimes()or not self:IsLevelSatisfy()then
+MainUICtrl.Instance.view:SetShowExpBottle(false)
+end
+end
+function FriendExpBottleData:GetAutoAddFriendCount()
+return self.auto_add_friend_count
+end
+function FriendExpBottleData:GetExpBottleRemind()
+return self:ShowMainUIExpBottleRedPoint()and 1 or 0
+end
+function FriendExpBottleData:FriendListChange()
+RemindManager.Instance:Fire(RemindName.FriendExpBottleView)
+ViewManager.Instance:FlushView(ViewName.FriendExpBottleView)
+end
+function FriendExpBottleData:UnBindFriend()
+if self.friend_callback then
+GlobalEventSystem:UnBind(self.friend_callback)
+self.friend_callback=nil
+end
+end

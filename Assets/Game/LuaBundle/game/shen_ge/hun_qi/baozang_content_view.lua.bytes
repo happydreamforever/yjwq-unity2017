@@ -1,0 +1,281 @@
+BaoZangContentView=BaoZangContentView or BaseClass(BaseRender)
+function BaoZangContentView:__init()
+self.stand_list=self:FindObj("StandList")
+self.baoxiang_display=self:FindObj("BaoXiangModel")
+self.cost_text=self:FindVariable("CostText")
+self.show_cost=self:FindVariable("ShowCost")
+self.have_box=self:FindVariable("HaveBox")
+self.button_text=self:FindVariable("ButtonText")
+self.count_text=self:FindVariable("CountText")
+self.help_count=self:FindVariable("HelpCount")
+self.remind_text=self:FindVariable("RemindText")
+self.free_time_des=self:FindVariable("FreeTimeDes")
+self.is_free=self:FindVariable("IsFree")
+self.cost_text_ten=self:FindVariable("CostTextTen")
+self:ListenEvent("ClickOne",BindTool.Bind(self.ClickOpenBox,self,1))
+self:ListenEvent("ClickHelp",BindTool.Bind(self.ClickHelp,self))
+self:ListenEvent("PreReward",BindTool.Bind(self.PreReward,self))
+self:ListenEvent("ClickTen",BindTool.Bind(self.ClickOpenBox,self,10))
+end
+function BaoZangContentView:__delete()
+if self.baoxiang_model then
+self.baoxiang_model:DeleteMe()
+self.baoxiang_model=nil
+end
+self:StopCountDown()
+end
+function BaoZangContentView:ClickHelp()
+TipsCtrl.Instance:ShowHelpTipView(172)
+end
+function BaoZangContentView:PreReward()
+local box_reward_list=HunQiData.Instance:GetBoxRewardCfg()
+if nil==box_reward_list then
+return
+end
+local reward_list={}
+for _,v in ipairs(box_reward_list)do
+table.insert(reward_list,v.reward_item)
+end
+TipsCtrl.Instance:ShowPreRewardView(reward_list)
+end
+function BaoZangContentView:ClickOpenBox(open_times)
+local box_cfg=HunQiData.Instance:GetBoxCfg()
+if nil==box_cfg then
+return
+end
+local box_id=HunQiData.Instance:GetBoxId()
+if box_id<=0 then
+local baoxiang_id=box_cfg.box_id
+local baoxiang_num=ItemData.Instance:GetItemNumInBagById(baoxiang_id)
+if baoxiang_num<=0 then
+TipsCtrl.Instance:ShowItemGetWayView(baoxiang_id)
+else
+HunQiCtrl.Instance.curent_open_box_type=1
+HunQiCtrl.Instance:SendHunQiOperaReq(SHENZHOU_REQ_TYPE.SHENZHOU_REQ_TYPE_PUT_BOX)
+TipsCtrl.Instance:ShowTreasureView(CHEST_SHOP_MODE.CHEST_HUNQI_BAOZANG_1)
+end
+else
+HunQiCtrl.Instance:SendHunQiOperaReq(SHENZHOU_REQ_TYPE.SHENZHOU_REQ_TYPE_OPEN_BOX,open_times)
+if open_times==1 then
+HunQiCtrl.Instance.curent_open_box_type=1
+else
+HunQiCtrl.Instance.curent_open_box_type=10
+end
+local is_free=false
+if HunQiData.Instance:GetTodayOpenFreeBoxNum()<HunQiData.Instance:GetMaxFreeBoxTimes()then
+local server_time=TimeCtrl.Instance:GetServerTime()
+local times=server_time-HunQiData.Instance:GetLastOpenFreeBoxTimeStamp()
+if times>=HunQiData.Instance:GetFreeBoxCD()then
+is_free=true
+end
+end
+end
+end
+function BaoZangContentView:FlushRoleList()
+local role_list_data=HunQiData.Instance:GetBoxHelpList()
+if nil==role_list_data then
+return
+end
+end
+function BaoZangContentView:FlushBaoXiangModel()
+if nil==self.baoxiang_model then
+self.baoxiang_model=RoleModel.New()
+self.baoxiang_model:SetDisplay(self.baoxiang_display.ui3d_display)
+end
+end
+function BaoZangContentView:FlushBaoXiang()
+local box_id=HunQiData.Instance:GetBoxId()
+if box_id<=0 then
+return
+end
+local count=HunQiData.Instance:GetHelpCount()
+end
+function BaoZangContentView:StopCountDown()
+if self.free_count_down then
+CountDown.Instance:RemoveCountDown(self.free_count_down)
+self.free_count_down=nil
+end
+end
+function BaoZangContentView:FlushBaoZangCountDown()
+self:StopCountDown()
+local today_open_free_times=HunQiData.Instance:GetTodayOpenFreeBoxNum()
+local max_open_free_times=HunQiData.Instance:GetMaxFreeBoxTimes()
+local function timer_func(elapse_time,total_time)
+if elapse_time>=total_time then
+self.free_time_des:SetValue("")
+self.is_free:SetValue(true)
+self.cost_text:SetValue(Language.Common.Free)
+self:StopCountDown()
+return
+end
+local temp_diff_time=math.ceil(total_time-elapse_time)
+local time_str=TimeUtil.FormatSecond(temp_diff_time)
+time_str=string.format(Language.HunQi.FreeText,time_str)
+self.free_time_des:SetValue(time_str)
+self.is_free:SetValue(false)
+end
+if today_open_free_times<max_open_free_times then
+local server_time=TimeCtrl.Instance:GetServerTime()
+local times=server_time-HunQiData.Instance:GetLastOpenFreeBoxTimeStamp()
+local diff_time=HunQiData.Instance:GetFreeBoxCD()-times
+diff_time=math.ceil(diff_time)
+if diff_time<=0 then
+self.free_time_des:SetValue("")
+self.is_free:SetValue(true)
+else
+local time_str=TimeUtil.FormatSecond(diff_time)
+time_str=string.format(Language.HunQi.FreeText,time_str)
+self.free_time_des:SetValue(time_str)
+self.is_free:SetValue(false)
+self.free_count_down=CountDown.Instance:AddCountDown(diff_time,1,timer_func)
+end
+else
+self.is_free:SetValue(false)
+local server_time=TimeCtrl.Instance:GetServerTime()
+local now_year=os.date("%Y",server_time)
+local now_month=os.date("%m",server_time)
+local now_day=os.date("%d",server_time)
+local today_max_time_stamp=os.time({year=now_year,month=now_month,day=now_day,hour=24,min=0,sec=0})
+local left_time=today_max_time_stamp-server_time
+if left_time>0 then
+local time_str=TimeUtil.FormatSecond(left_time)
+time_str=string.format(Language.HunQi.FreeText,time_str)
+self.free_time_des:SetValue(time_str)
+self.free_count_down=CountDown.Instance:AddCountDown(left_time,1,timer_func)
+end
+end
+end
+function BaoZangContentView:FlushContent()
+local box_cfg=HunQiData.Instance:GetBoxCfg()
+if nil==box_cfg then
+return
+end
+local times=HunQiData.Instance:GetTodayCanHelpBoxNum()
+local help_times_str=ToColorStr(times,TEXT_COLOR.GREEN)
+if times<=0 then
+help_times_str=ToColorStr(times,TEXT_COLOR.RED)
+end
+self.help_count:SetValue(help_times_str)
+self:FlushBoxCount()
+local box_id=HunQiData.Instance:GetBoxId()
+if box_id<=0 then
+self.show_cost:SetValue(false)
+self.button_text:SetValue(Language.HunQi.PutInBox)
+return
+end
+self.show_cost:SetValue(true)
+self.button_text:SetValue(Language.HunQi.OpenBox)
+local cost=box_cfg.cousume_diamond
+self.cost_text:SetValue(cost)
+self.cost_text_ten:SetValue(cost*10)
+self:FlushBaoZangCountDown()
+local box_reward_count_cfg=HunQiData.Instance:GetBoxRewardCountCfg()
+if nil==box_reward_count_cfg then
+return
+end
+local count=HunQiData.Instance:GetHelpCount()
+local temp_count=count
+local reward_num=box_reward_count_cfg["open_reward"..(temp_count+1)]
+if count<4 then
+local num_1=box_reward_count_cfg["open_reward"..(count+1)]
+for i=count,3 do
+local num_2=box_reward_count_cfg["open_reward"..(i+2)]
+if num_2 and num_2>num_1 then
+temp_count=i+1
+reward_num=num_2
+break
+end
+end
+end
+local remind_des=string.format(Language.HunQi.RemindDes,temp_count,reward_num-1)
+end
+function BaoZangContentView:FlushBoxCount()
+local box_cfg=HunQiData.Instance:GetBoxCfg()
+if nil==box_cfg then
+return
+end
+local baoxiang_id=box_cfg.box_id
+local baoxiang_num=ItemData.Instance:GetItemNumInBagById(baoxiang_id)
+local count_text=ToColorStr(baoxiang_num,TEXT_COLOR.GREEN)
+if baoxiang_num<=0 then
+count_text=ToColorStr(baoxiang_num,TEXT_COLOR.RED)
+end
+self.count_text:SetValue(count_text)
+end
+function BaoZangContentView:InitView()
+self:FlushRoleList()
+self:FlushBaoXiang()
+self:FlushContent()
+end
+function BaoZangContentView:FlushView()
+self:FlushRoleList()
+self:FlushBaoXiang()
+self:FlushContent()
+end
+function BaoZangContentView:ClickRoleHelpCallBack(cell)
+if nil==cell then
+return
+end
+HunQiCtrl.Instance:CheckToSendHelpBox()
+end
+StandRoleItemCell=StandRoleItemCell or BaseClass(BaseCell)
+function StandRoleItemCell:__init()
+self.role_display=self:FindObj("RoleDisPlay")
+self.have_role=self:FindVariable("HaveRole")
+self.name=self:FindVariable("Name")
+self.showname=self:FindVariable("ShowName")
+self:ListenEvent("ClickHelp",BindTool.Bind(self.OnClick,self))
+end
+function StandRoleItemCell:__delete()
+self:UnBindQuery()
+if self.model then
+self.model:DeleteMe()
+self.model=nil
+end
+end
+function StandRoleItemCell:UnBindQuery()
+if self.role_event_system then
+GlobalEventSystem:UnBind(self.role_event_system)
+self.role_event_system=nil
+end
+end
+function StandRoleItemCell:RoleInfoReturn(role_id,info)
+if role_id==0 or role_id~=self.data then
+return
+end
+self:FlushRole(info)
+end
+function StandRoleItemCell:FlushRole(role_info)
+self:UnBindQuery()
+if nil==self.model then
+self.model=RoleModel.New("hunqi_baozang_panel")
+self.model:SetDisplay(self.role_display.ui3d_display)
+end
+if role_info then
+self.model:SetModelResInfo(role_info)
+self.name:SetValue(role_info.role_name)
+self.showname:SetValue(true)
+else
+self.role_event_system=GlobalEventSystem:Bind(OtherEventType.RoleInfo,BindTool.Bind(self.RoleInfoReturn,self))
+CheckCtrl.Instance:SendQueryRoleInfoReq(self.data)
+end
+end
+function StandRoleItemCell:OnFlush()
+if nil==self.data then
+return
+end
+if self.data>0 then
+local old_have_role_value=self.have_role:GetBoolean()
+if not old_have_role_value then
+self.have_role:SetValue(true)
+self:FlushRole()
+end
+else
+self.name:SetValue("")
+self.have_role:SetValue(false)
+self.showname:SetValue(false)
+if self.model then
+self.model:ClearModel()
+end
+end
+end

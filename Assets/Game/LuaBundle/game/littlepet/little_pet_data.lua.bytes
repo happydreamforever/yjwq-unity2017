@@ -1,0 +1,1469 @@
+LittlePetData=LittlePetData or BaseClass(BaseEvent)
+LITTLE_PET_TYPE={
+MINE_PET=1,
+LOVER_PET=0,
+}
+LITTLE_PET_TOY_PART_ITEM_TYPE={
+[1]=GameEnum.E_TYPE_LITTLEPET_1,
+[2]=GameEnum.E_TYPE_LITTLEPET_2,
+[3]=GameEnum.E_TYPE_LITTLEPET_3,
+[4]=GameEnum.E_TYPE_LITTLEPET_4,
+}
+LITTLE_PET_CHOUJIANG_TYPE={
+ONE=1,
+TEN=10,
+}
+local PERSON_CULTIVATE_MAX_NUM=6
+local COMMON_LITTLE_PET_MAX_NUM=5
+function LittlePetData:__init()
+if LittlePetData.Instance then
+print_error("[LittlePetData] Attempt to create singleton twice!")
+return
+end
+LittlePetData.Instance=self
+self.cfg=ConfigManager.Instance:GetAutoConfig("littlepet_auto")or{}
+local feed_cfg=self:GetFeedStuffCfg()
+self.feed_stuff_cfg=ListToMap(feed_cfg,"feed_level")
+self.up_level_materials=self.cfg.little_pet_equipment_uplevel or{}
+self.up_level_materials_list=ListToMapList(self.up_level_materials,"equip_index")
+self.all_info_list={}
+self.mine_pet_list={}
+self.lover_pet_list={}
+self.shop_chou_jiang_reward_list={}
+self.is_can_play_chou_jiang_ani=true
+self.shop_warehouse_list={}
+self.little_pet_warehouse_list={}
+self.reward_seq=-1
+self.toy_auto_buy_flag=false
+self.cur_take_off_pet_id=0
+self.cur_scene_show_pet_id=0
+RemindManager.Instance:Register(RemindName.LittlePetHome,BindTool.Bind(self.GetLittlePetHomeRemind,self))
+RemindManager.Instance:Register(RemindName.LittlePetFeed,BindTool.Bind(self.GetLittlePetFeedRemind,self))
+RemindManager.Instance:Register(RemindName.LittlePetToy,BindTool.Bind(self.GetLittlePetToyRemind,self))
+RemindManager.Instance:Register(RemindName.LittlePetShop,BindTool.Bind(self.GetLittlePetShopRemind,self))
+RemindManager.Instance:Register(RemindName.LittlePetWarehouse,BindTool.Bind(self.GetLittlePetWarehouseRemind,self))
+end
+function LittlePetData:__delete()
+LittlePetData.Instance=nil
+RemindManager.Instance:UnRegister(RemindName.LittlePetHome)
+RemindManager.Instance:UnRegister(RemindName.LittlePetFeed)
+RemindManager.Instance:UnRegister(RemindName.LittlePetToy)
+RemindManager.Instance:UnRegister(RemindName.LittlePetShop)
+RemindManager.Instance:UnRegister(RemindName.LittlePetWarehouse)
+end
+function LittlePetData:GetOtherCfg()
+return self.cfg.other or{}
+end
+function LittlePetData:GetQualityCfg()
+return self.cfg.quality_cfg or{}
+end
+function LittlePetData:GetLittlePetCfg()
+return self.cfg.little_pet or{}
+end
+function LittlePetData:GetQianghuaCfg()
+return self.cfg.qianghua_cfg or{}
+end
+function LittlePetData:GetChoujiangCfg()
+return self.cfg.chou_cfg or{}
+end
+function LittlePetData:GetExchangeCfg()
+return self.cfg.exchange or{}
+end
+function LittlePetData:GetFeedStuffCfg()
+return self.cfg.little_pet_feed or{}
+end
+function LittlePetData:GetShopShowCfg()
+return self.cfg.shop_show or{}
+end
+function LittlePetData:GetSpecialLittlePetCfg()
+return self.cfg.conversion_special_pet_need_pet[1]
+end
+function LittlePetData:OnSCLittlePetAllInfo(protocol)
+self.mine_pet_list={}
+self.lover_pet_list={}
+local all_info_list={}
+all_info_list.score=protocol.score
+all_info_list.count=protocol.pet_count
+all_info_list.last_free_chou_timestamp=protocol.last_free_chou_timestamp
+self.all_info_list=all_info_list
+if self.all_info_list.count==0 then return end
+local pet_list=protocol.pet_list
+self:ClassifyPetList(pet_list)
+end
+function LittlePetData:OnSCLittlePetSingleInfo(protocol)
+self:ClassifyPetList({protocol.pet_single})
+end
+function LittlePetData:OnSCLittlePetChouRewardList(protocol)
+self.shop_chou_jiang_reward_list=protocol.reward_list
+self.reward_seq=protocol.final_reward_seq
+end
+function LittlePetData:OnSCLittlePetNotifyInfo(protocol)
+if protocol.param_type==LITTLE_PET_NOTIFY_INFO_TYPE.LITTLE_PET_NOTIFY_INFO_SCORE and self.all_info_list then
+self.all_info_list.score=protocol.param1
+elseif protocol.param_type==LITTLE_PET_NOTIFY_INFO_TYPE.LITTLE_PET_NOTIFY_INFO_FREE_CHOU_TIMESTAMP and self.all_info_list then
+self.all_info_list.last_free_chou_timestamp=protocol.param1
+end
+end
+function LittlePetData:ClassifyPetList(all_pet_list)
+if nil==all_pet_list and nil==next(all_pet_list)then
+return
+end
+local flag=false
+for k,v in pairs(all_pet_list)do
+if v.info_type==LITTLE_PET_TYPE.MINE_PET then
+for k1,v1 in pairs(self.mine_pet_list)do
+if v1.index==v.index then
+if v.id==0 then
+self.mine_pet_list[k1]=nil
+else
+self.mine_pet_list[k1]=v
+end
+flag=true
+break
+end
+end
+if flag==false then
+table.insert(self.mine_pet_list,v)
+end
+elseif v.info_type==LITTLE_PET_TYPE.LOVER_PET then
+for k1,v1 in pairs(self.lover_pet_list)do
+if v1.index==v.index then
+if v.id==0 then
+self.lover_pet_list[k1]=nil
+else
+self.lover_pet_list[k1]=v
+end
+flag=true
+break
+end
+end
+if flag==false then
+table.insert(self.lover_pet_list,v)
+end
+end
+flag=false
+end
+end
+function LittlePetData:OnSCConversionPetInfo(protocol)
+self.can_received_pet_flag=bit:d2b(protocol.can_received_pet_flag)
+self.received_pet_flag=protocol.received_pet_flag
+self.conversion_special_pet_end_timestamp=protocol.conversion_special_pet_end_timestamp
+self.little_target_can_fetch_flag=protocol.little_target_can_fetch_flag
+self.little_target_have_fetch_flag=protocol.little_target_have_fetch_flag
+end
+function LittlePetData:InitMap(width,height)
+self.home_map={}
+self.tile_len=10
+self.all_width=width
+self.all_height=height
+self.width_len=math.floor(width/self.tile_len)
+self.height_len=math.floor(height/self.tile_len)
+self.mask_table={}
+self.start_pos={x=0,y=0}
+self.end_pos={x=0,y=0}
+self.open_list={}
+self.map={}
+self.ran_list={}
+self.way_list={}
+self.pet_hinder_list={}
+local mask_list={}
+for i=0,self.width_len do
+if mask_list[i]==nil then
+mask_list[i]={}
+end
+for j=0,self.height_len do
+if i<2 or i>95 then
+mask_list[i][j]=1
+end
+if j<10 or j>53 then
+mask_list[i][j]=1
+end
+if i<70 and j<25 then
+mask_list[i][j]=1
+end
+if i>52 and i<72 then
+if j>50 then
+mask_list[i][j]=1
+end
+end
+end
+end
+for i=0,self.width_len-1 do
+for j=0,self.height_len-1 do
+if self.way_list[i]==nil then
+self.way_list[i]={}
+end
+self.way_list[i][j]={}
+self.way_list[i][j].x=i
+self.way_list[i][j].y=j
+if mask_list[i]~=nil and mask_list[i][j]~=nil and mask_list[i][j]==1 then
+self.way_list[i][j].is_block=true
+else
+self.way_list[i][j].is_block=false
+if self.ran_list[i]==nil then
+self.ran_list[i]={}
+end
+self.ran_list[i][j]={}
+self.ran_list[i][j].x=i
+self.ran_list[i][j].y=j
+if i>20 then
+self.ran_list[i][j].other_black=true
+else
+self.ran_list[i][j].other_black=false
+end
+end
+end
+end
+end
+function LittlePetData:PointInfo()
+return{
+x=0,
+y=0,
+block=false,
+g=0,
+h=0,
+parent=nil,
+dir=0,
+}
+end
+function LittlePetData:Reset()
+self.open_list={}
+self.map={}
+for x=0,self.width_len-1 do
+self.map[x]={}
+for y=0,self.height_len-1 do
+self.map[x][y]=self:PointInfo()
+end
+end
+end
+function LittlePetData:IsBlock(x,y)
+return self.way_list[x][y].is_block
+end
+function LittlePetData:GetIndexByPos(pos)
+local pos_t={x=0,y=0}
+if self.tile_len==nil or pos==nil then
+return pos_t
+end
+pos_t.x=math.abs(math.floor((pos.x+self.all_width*0.5)/self.tile_len))
+pos_t.y=math.abs(math.floor((pos.y+self.all_height*0.5)/self.tile_len))
+return pos_t
+end
+function LittlePetData:GetPosByIndex(index)
+local pos={x=0,y=0}
+if self.tile_len==nil or index==nil then
+return pos
+end
+pos.x=index.x*self.tile_len+self.tile_len*0.5-self.all_width*0.5
+pos.y=index.y*self.tile_len+self.tile_len*0.5-self.all_height*0.5
+return pos
+end
+function LittlePetData:GetPetHinderList(start_index,pet_index)
+local pos={x=0,y=0}
+if self.ran_list==nil or self.width_len==nil or self.height_len==nil then
+return pos
+end
+self.pet_hinder_list[pet_index]=start_index
+local check_list=TableCopy(self.ran_list)
+for k,v in pairs(self.pet_hinder_list)do
+if v~=nil then
+local x_value=-10
+for i=1,21 do
+local y_value=-15
+for j=1,31 do
+if check_list[v.x+x_value]~=nil then
+check_list[v.x+x_value][v.y+y_value]=nil
+end
+y_value=y_value+1
+end
+x_value=x_value+1
+end
+end
+end
+if start_index~=nil and check_list[start_index.x]~=nil then
+check_list[start_index.x][start_index.y]=nil
+end
+local can_list={}
+for k,v in pairs(check_list)do
+for k1,v1 in pairs(v)do
+if v1~=nil then
+table.insert(can_list,{x=v1.x,y=v1.y})
+end
+end
+end
+if#can_list==0 then
+return pos
+end
+local pos_index_1=math.random(1,#can_list*pet_index)
+local read_index=pos_index_1%#can_list
+read_index=read_index<=0 and 1 or read_index
+read_index=read_index>=#can_list and#can_list or read_index
+self.pet_hinder_list[pet_index]=can_list[read_index]
+return can_list[read_index]
+end
+function LittlePetData:FindWay(start_pos,end_pos)
+if start_pos.x<0 or start_pos.x>=self.width_len or start_pos.y<0 or start_pos.y>=self.height_len then
+return false
+end
+if end_pos.x<0 or end_pos.x>=self.width_len or end_pos.y<0 or end_pos.y>=self.height_len then
+return false
+end
+self:Reset()
+self.start_pos=start_pos
+self.end_pos=end_pos
+if self:IsBlock(start_pos.x,start_pos.y)or self:IsBlock(end_pos.x,end_pos.y)then
+return false
+end
+if start_pos.x==end_pos.x and start_pos.y==end_pos.y then
+return false
+end
+local cur_pos={x=start_pos.x,y=start_pos.y}
+for loops1=1,1000000 do
+self.map[cur_pos.x][cur_pos.y].block=true
+self.map[cur_pos.x][cur_pos.y].x=cur_pos.x
+self.map[cur_pos.x][cur_pos.y].y=cur_pos.y
+local offset_list={{1,0,false},{1,1,true},{0,1,false},{-1,1,true},{-1,0,false},{-1,-1,true},{0,-1,false},{1,-1,true}}
+for k,v in pairs(offset_list)do
+local x,y=cur_pos.x+v[1],cur_pos.y+v[2]
+if x>=0 and x<self.width_len and y>=0 and y<self.height_len and not self.map[x][y].block and not self:IsBlock(x,y)then
+if x==end_pos.x and y==end_pos.y then
+self.map[x][y].parent=self.map[cur_pos.x][cur_pos.y]
+self.map[x][y].x=x
+self.map[x][y].y=y
+self.map[x][y].dir=k
+return true
+end
+self:CalcWeight(x,y,cur_pos,v[3],k)
+end
+end
+local cant_find=true
+for loops2=1,10000 do
+local next_open=table.remove(self.open_list,1)
+if nil==next_open then break end
+if not self.map[next_open.x][next_open.y].block then
+cur_pos.x=next_open.x
+cur_pos.y=next_open.y
+cant_find=false
+break
+end
+end
+if cant_find then return false end
+end
+return false
+end
+function LittlePetData:CalcWeight(next_x,next_y,cur_pos,is_slash,next_dir)
+local next_p=self.map[next_x][next_y]
+local cur_p=self.map[cur_pos.x][cur_pos.y]
+local g=cur_p.g+(is_slash and 14142 or 10000)
+if is_slash then
+if self:IsBlock(next_x,cur_pos.y)or self:IsBlock(cur_pos.x,next_y)then
+return
+end
+end
+if next_p.g==0 or next_p.g>g then
+next_p.g=g
+next_p.parent=cur_p
+next_p.dir=next_dir
+if next_p.h==0 then
+next_p.h=10000*self:CalH(next_x,next_y)
+end
+local f=next_p.h+next_p.g
+table.insert(self.open_list,{x=next_x or 0,y=next_y or 0,f=f or 0,})
+end
+end
+function LittlePetData:CalH(pos_x,pos_y)
+local x_dis=math.abs(pos_x-self.end_pos.x)
+local y_dis=math.abs(pos_y-self.end_pos.y)
+return x_dis+y_dis;
+end
+function LittlePetData:GetMovePathPoint(start_pos,end_pos)
+local pos_path_list={}
+if nil~=self.map[end_pos.x][end_pos.y]then
+local getpath
+getpath=function(pos_point)
+if pos_point.parent~=nil and"table"==type(pos_point.parent)then
+getpath(pos_point.parent)
+end
+table.insert(pos_path_list,{x=pos_point.x,y=pos_point.y,dis=pos_point.dir})
+end
+getpath(self.map[end_pos.x][end_pos.y])
+end
+return pos_path_list
+end
+function LittlePetData:GetReadMoveList(index_list,start_pos)
+local move_list={}
+if index_list==nil then
+return move_list
+end
+local z=0
+for i=2,#index_list-1 do
+local pos=Vector3(0,0,z)
+pos.x=index_list[i].x*self.tile_len+self.tile_len*0.5-self.all_width*0.5
+pos.y=index_list[i].y*self.tile_len+self.tile_len*0.5-self.all_height*0.5
+table.insert(move_list,pos)
+end
+local end_index=index_list[#index_list]
+local end_pos=Vector3(0,0,z)
+minx=end_index.x*self.tile_len-self.all_width*0.5
+maxx=minx+self.tile_len*0.5
+end_pos.x=math.random(minx,maxx)
+miny=end_index.y*self.tile_len-self.all_height*0.5
+maxy=miny+self.tile_len*0.5
+end_pos.y=math.random(miny,maxy)
+table.insert(move_list,end_pos)
+return move_list
+end
+function LittlePetData:GetBagLittlePetToyDataList()
+local equip_list=ItemData.Instance:GetItemListByBigType(GameEnum.ITEM_BIGTYPE_EQUIPMENT)
+local pet_toy_list={}
+for _,v in pairs(equip_list)do
+local item_cfg,big_type=ItemData.Instance:GetItemConfig(v.item_id)
+if nil~=item_cfg
+and GameEnum.ITEM_BIGTYPE_EQUIPMENT==big_type
+and EquipData.IsLittlePetToyType(item_cfg.sub_type)then
+table.insert(pet_toy_list,v)
+end
+end
+return pet_toy_list
+end
+function LittlePetData:GetBagLittlePetDataList()
+local bag_item_data_list=ItemData.Instance:GetBagItemDataList()
+local pet_list={}
+for _,v in pairs(bag_item_data_list)do
+local item_cfg,big_type=ItemData.Instance:GetItemConfig(v.item_id)
+if nil~=item_cfg
+and GameEnum.ITEM_BIGTYPE_EXPENSE==big_type
+and item_cfg.use_type==GameEnum.USE_TYPE_LITTLE_PET
+and item_cfg.icon_id~=self:GetSpecialLittlePetItemID()then
+table.insert(pet_list,v)
+end
+end
+return pet_list
+end
+function LittlePetData:GetLittlePetRecycleData()
+local pet_toy_list=self:GetBagLittlePetToyDataList()
+local pet_list=self:GetBagLittlePetDataList()
+local sort_pet_toy_list=self:GetBagBestLittlePet(pet_toy_list)
+local sort_pet_list=self:GetBagBestLittlePet(pet_list)
+for i,v in ipairs(sort_pet_toy_list)do
+table.insert(sort_pet_list,v)
+end
+return sort_pet_list
+end
+function LittlePetData:GetBagBestLittlePet(data_list)
+if nil==next(data_list)then
+return{}
+end
+local list={}
+local temp_list={}
+local color=-1
+local temp_color=-1
+local list_lengh=0
+local last_sort_list={}
+for k,v in pairs(data_list)do
+table.insert(temp_list,v)
+end
+table.sort(temp_list,function(a,b)
+if not a then
+a={item_id=0}
+return a.item_id>b.item_id
+end
+if not b then
+b={item_id=0}
+return a.item_id>b.item_id
+end
+local item_cfg_a=ItemData.Instance:GetItemConfig(a.item_id)
+local item_cfg_b=ItemData.Instance:GetItemConfig(b.item_id)
+if item_cfg_a.click_use~=item_cfg_b.click_use then
+return item_cfg_a.click_use>item_cfg_b.click_use
+end
+if item_cfg_a.color~=item_cfg_b.color then
+return item_cfg_a.color>item_cfg_b.color
+end
+if a.item_id==b.item_id and a.param and b.param and a.param.strengthen_level~=b.param.strengthen_level then
+return a.param.strengthen_level>b.param.strengthen_level
+end
+if a.item_id==b.item_id and a.param and b.param and a.param.param1~=b.param.param1 then
+return a.param.param1>b.param.param1
+end
+if item_cfg_a.bag_type~=item_cfg_b.bag_type then
+return item_cfg_a.bag_type<item_cfg_b.bag_type
+end
+return a.item_id>b.item_id
+end)
+return temp_list
+end
+function LittlePetData:GetLittlePetHomePackageBestList()
+local pet_list=self:GetBagLittlePetDataList()
+local best_pet_list=self:GetBagBestLittlePet(pet_list)
+return best_pet_list or nil
+end
+function LittlePetData:GetLittlePetIDByItemID(item_id)
+local little_pet_cfg=self:GetLittlePetCfg()
+for k,v in pairs(little_pet_cfg)do
+if v.active_item_id==item_id then
+return v.id or 0
+end
+end
+return 0
+end
+function LittlePetData:GetLittlePetItemIDByID(id)
+local little_pet_cfg=self:GetLittlePetCfg()
+if nil==next(little_pet_cfg)or nil==little_pet_cfg[id]then
+return 0
+end
+return little_pet_cfg[id].active_item_id or 0
+end
+function LittlePetData:GetMyLittlePetIDbyIndex(index)
+for k,v in pairs(self.mine_pet_list)do
+if v.index==index then
+return v.id
+end
+end
+return 0
+end
+function LittlePetData:PackageCheckIsLowerQuality(selected_item_id,equipped_index)
+local equipped_id=self:GetMyLittlePetIDbyIndex(equipped_index)
+if equipped_id==0 then
+return false
+end
+local equipped_item_id=self:GetLittlePetItemIDByID(equipped_id)
+local selected_item_cfg=ItemData.Instance:GetItemConfig(selected_item_id)
+local equipped_item_cfg=ItemData.Instance:GetItemConfig(equipped_item_id)
+if nil==selected_item_cfg or nil==equipped_item_cfg then
+return false
+end
+return selected_item_cfg.color<equipped_item_cfg.color
+end
+function LittlePetData:CalPetBaseFightPower(id_flag,id)
+local little_pet_attr_cfg=self:GetLittlePetCfg()
+if nil==next(little_pet_attr_cfg)then
+return 0
+end
+local pet_id=id_flag and id or self:GetLittlePetIDByItemID(id)
+local single_little_pet_attr_cfg=little_pet_attr_cfg[pet_id]
+local attr_list={}
+if nil==single_little_pet_attr_cfg then
+return 0
+end
+attr_list.maxhp=single_little_pet_attr_cfg.attr_value_0 or 0
+attr_list.gongji=single_little_pet_attr_cfg.attr_value_1 or 0
+attr_list.fangyu=single_little_pet_attr_cfg.attr_value_2 or 0
+local fight_power=CommonDataManager.GetCapabilityCalculation(attr_list)
+return fight_power
+end
+function LittlePetData:GetSpecialLittlePetPower(lover_flag)
+local special_little_pet_item_id=self:GetSpecialLittlePetItemID()
+local special_little_pet_id=LittlePetData.Instance:GetLittlePetIDByItemID(special_little_pet_item_id)
+local little_pet_cfg=self:GetLittlePetCfg()
+if next(little_pet_cfg)==nil or little_pet_cfg[special_little_pet_id]==nil then
+return 0
+end
+local attr_addition=little_pet_cfg[special_little_pet_id].attr_addition
+local equip_list=self:GetHomeEquipPetDataList(lover_flag)
+local equip_pet_power=0
+for k,v in pairs(equip_list)do
+if v~=nil and v.item_id~=special_little_pet_item_id then
+local base_power=self:CalPetBaseFightPower(true,v.id)
+equip_pet_power=equip_pet_power+base_power*attr_addition/10000
+end
+end
+local special_pet_base_power=self:CalPetBaseFightPower(true,special_little_pet_id)
+equip_pet_power=math.ceil(equip_pet_power+special_pet_base_power)
+return equip_pet_power
+end
+function LittlePetData:GetLittlePetBasePower(lover_flag,id_flag,id)
+local pet_id=id_flag and id or self:GetLittlePetIDByItemID(id)
+local special_pet_id=self:GetSpecialLittlePetID()
+if pet_id~=special_pet_id then
+return self:CalPetBaseFightPower(id_flag,id)
+elseif pet_id==special_pet_id then
+return self:GetSpecialLittlePetPower(lover_flag)
+else
+return 0
+end
+end
+function LittlePetData:GetLittlePetBaseAttr(item_id)
+local little_pet_attr_cfg=self:GetLittlePetCfg()
+if nil==next(little_pet_attr_cfg)then
+return{}
+end
+local pet_id=self:GetLittlePetIDByItemID(item_id)
+local single_little_pet_attr_cfg=little_pet_attr_cfg[pet_id]
+local attr_list={}
+if nil==single_little_pet_attr_cfg then
+return{}
+end
+attr_list.maxhp=single_little_pet_attr_cfg.attr_value_0 or 0
+attr_list.gongji=single_little_pet_attr_cfg.attr_value_1 or 0
+attr_list.fangyu=single_little_pet_attr_cfg.attr_value_2 or 0
+return attr_list
+end
+function LittlePetData:GetEquipPetCfgDataList(lover_flag)
+local pet_list=lover_flag and self.lover_pet_list or self.mine_pet_list
+local pet_cfg=self:GetLittlePetCfg()
+local equip_pet_list={}
+for k,v in pairs(pet_list)do
+if nil==pet_cfg[v.id]then
+return{}
+end
+local temp_list={}
+temp_list.lover_flag=lover_flag or false
+temp_list.id=v.id or 0
+temp_list.index=v.index or 0
+temp_list.feed_level=v.feed_level or 0
+temp_list.item_id=pet_cfg[v.id].active_item_id or 0
+temp_list.name=pet_cfg[v.id].name or""
+temp_list.res_id=pet_cfg[v.id].using_img_id or 0
+temp_list.info_type=lover_flag and LITTLE_PET_TYPE.LOVER_PET or LITTLE_PET_TYPE.MINE_PET
+equip_pet_list[v.index+1]=temp_list
+end
+return equip_pet_list
+end
+function LittlePetData:GetAllEquipPetCfgDataList()
+local my_equip_pet_list=self:GetEquipPetCfgDataList(false)
+local lover_equip_pet_list=self:GetEquipPetCfgDataList(true)
+for k,v in pairs(lover_equip_pet_list)do
+table.insert(my_equip_pet_list,v)
+end
+return my_equip_pet_list
+end
+function LittlePetData:GetHomeEquipPetDataList(lover_flag)
+local home_list={}
+local equip_pet_list=self:GetEquipPetCfgDataList(lover_flag)
+for k,v in pairs(equip_pet_list)do
+home_list[v.index+1]=v
+end
+return home_list
+end
+function LittlePetData:GetRecycleDataByItemID(item_id)
+local item_cfg=ItemData.Instance:GetItemConfig(item_id)
+if nil==item_cfg then
+return 0,0
+end
+local recycle_score=item_cfg.recyclget or 0
+local recycle_type=item_cfg.recycltype or 0
+return recycle_score,recycle_type
+end
+function LittlePetData:GetLittlePetResIDByItemID(item_id)
+local little_pet_cfg=self:GetLittlePetCfg()
+for k,v in pairs(little_pet_cfg)do
+if item_id==v.active_item_id then
+return v.using_img_id or 0
+end
+end
+return 0
+end
+function LittlePetData:CheckHomeSelectedBoxIsShowRedPoint(index)
+local bag_pet_list=self:GetBagLittlePetDataList()
+local my_equip_list=self:GetHomeEquipPetDataList(false)
+if#bag_pet_list<=0 then
+return false
+end
+if my_equip_list[index]==nil and#bag_pet_list>0 then
+return true
+end
+if my_equip_list[index]~=nil then
+local current_power=self:CalPetBaseFightPower(true,my_equip_list[index].id)
+for k,v in pairs(bag_pet_list)do
+local bag_item_power=self:CalPetBaseFightPower(false,v.item_id)
+if bag_item_power>current_power then
+return true
+end
+end
+end
+return false
+end
+function LittlePetData:GetLittlePetHomeRemind()
+for i=1,COMMON_LITTLE_PET_MAX_NUM do
+if self:CheckHomeSelectedBoxIsShowRedPoint(i)then
+return 1
+end
+end
+if self:GetLittleTargetCanFetchFlag()==1 and self:GetLittleTargetHaveFetchFlag()==false then
+return 1
+end
+if self:GetSpecialPetRedPoint()==1 then
+return 1
+else
+return 0
+end
+end
+function LittlePetData:GetSpecialPetRedPoint()
+local is_can_get=LittlePetData.Instance:GetIsCanReceivePetFlag(0)
+local is_got=LittlePetData.Instance:GetIsReceivedFlag()
+local is_active=LittlePetData.Instance:GetSpecialPetIsActive()
+if is_active==1 then
+return 0
+end
+if is_can_get==1 and is_got~=1 then
+return 1
+end
+if is_got==1 and self:GetSpecialPetIsInBag()==1 then
+return 1
+end
+return 0
+end
+function LittlePetData:CheckIsHigherPowerPet(item_id)
+local select_power=self:CalPetBaseFightPower(false,item_id)
+local my_equip_list=self:GetHomeEquipPetDataList(false)
+for i=1,COMMON_LITTLE_PET_MAX_NUM do
+if my_equip_list[i]==nil then
+return true
+else
+local equip_power=self:CalPetBaseFightPower(true,my_equip_list[i].id)
+if equip_power<select_power then
+return true
+end
+end
+end
+return false
+end
+function LittlePetData:CheckIsHigherPowerToy(item_id,item_cfg,big_type)
+if nil==item_cfg and GameEnum.ITEM_BIGTYPE_EQUIPMENT~=big_type then
+return true
+end
+for k,v in pairs(self.mine_pet_list)do
+for k1,v1 in pairs(v.equipment_llist)do
+if LITTLE_PET_TOY_PART_ITEM_TYPE[k1]==item_cfg.sub_type then
+if v1.equipment_id==0 then
+return true
+else
+local equip_item_cfg=ItemData.Instance:GetItemConfig(v1.equipment_id)
+if nil==equip_item_cfg then
+return true
+end
+if equip_item_cfg.color<item_cfg.color then
+return true
+end
+end
+end
+end
+end
+return false
+end
+function LittlePetData:CheckIsHigherEquip(item_id)
+local item_cfg,big_type=ItemData.Instance:GetItemConfig(item_id)
+if nil==item_cfg then
+return false,0
+end
+if GameEnum.ITEM_BIGTYPE_EXPENSE==big_type then
+return self:CheckIsHigherPowerPet(item_id),item_cfg.color
+end
+if GameEnum.ITEM_BIGTYPE_EQUIPMENT==big_type then
+return self:CheckIsHigherPowerToy(item_id,item_cfg),item_cfg.color
+end
+return false,item_cfg.color
+end
+function LittlePetData:ComparePetWithEquippedPet(item_id,equip_index)
+local my_equip_list=self:GetHomeEquipPetDataList(false)
+if nil==my_equip_list[equip_index]then
+return true
+end
+local equipped_pet=my_equip_list[equip_index].id
+local equipped_power=self:CalPetBaseFightPower(true,equipped_pet)
+local item_power=self:CalPetBaseFightPower(false,item_id)
+return item_power>equipped_power
+end
+function LittlePetData:GetAllFightPower()
+local power=0
+for k,v in pairs(self.mine_pet_list)do
+local temp_power=0
+local data=v
+local base_power=LittlePetData.Instance:GetLittlePetBasePower(false,true,data.id)
+local item_id=self:GetLittlePetItemIDByID(data.id)
+local feed_power=LittlePetData.Instance:GetFeedAttrCfgByIndex(data.index,data.info_type,item_id)
+local toy_power=LittlePetData.Instance:GetSinglePetToyPower(data.index,data.info_type)
+temp_power=base_power+feed_power+toy_power
+power=power+temp_power
+end
+for k,v in pairs(self.lover_pet_list)do
+local temp_power=0
+local data=v
+local item_id=self:GetLittlePetItemIDByID(data.id)
+local base_power=LittlePetData.Instance:GetLittlePetBasePower(true,true,data.id)
+local feed_power=LittlePetData.Instance:GetFeedAttrCfgByIndex(data.index,data.info_type,item_id)
+local toy_power=LittlePetData.Instance:GetSinglePetToyPower(data.index,data.info_type)
+temp_power=base_power+feed_power+toy_power
+power=power+temp_power
+end
+return power
+end
+function LittlePetData:GetSpecialPetRemainFreeTime()
+local remain_time=self.conversion_special_pet_end_timestamp or 0
+if remain_time==0 then
+return 0
+end
+local now_time=TimeCtrl.Instance:GetServerTime()
+return remain_time-now_time
+end
+function LittlePetData:GetIsCanReceivePetFlag(index)
+if self.can_received_pet_flag==nil then
+return 0
+end
+return self.can_received_pet_flag[32-index]or 0
+end
+function LittlePetData:GetIsReceivedFlag()
+if self.received_pet_flag==nil then
+return 0
+end
+if self.received_pet_flag==1 or self:GetSpecialPetIsInBag()==1 or self:GetSpecialPetIsActive()==1 then
+return 1
+else
+return 0
+end
+end
+function LittlePetData:GetIsReceivedFlagFromServer()
+return self.received_pet_flag or 0
+end
+function LittlePetData:GetSpecialPetIsActive()
+local little_pet_home_list=self:GetHomeEquipPetDataList(false)
+if nil==next(little_pet_home_list)then
+return 0
+end
+if little_pet_home_list[GameEnum.LITTLE_PET_SPECIAL_INDEX]~=nil then
+return 1
+else
+return 0
+end
+end
+function LittlePetData:GetLoverSpecialPetIsActive()
+local lover_pet_home_list=self:GetHomeEquipPetDataList(true)
+if nil==next(lover_pet_home_list)then
+return 0
+end
+if lover_pet_home_list[GameEnum.LITTLE_PET_SPECIAL_INDEX]~=nil then
+return 1
+else
+return 0
+end
+end
+function LittlePetData:GetSpecialLittlePetItemID()
+local conversion_special_pet_need_pet=LittlePetData.Instance:GetSpecialLittlePetCfg()
+if conversion_special_pet_need_pet==nil or next(conversion_special_pet_need_pet)==nil then
+return 0
+end
+return conversion_special_pet_need_pet.active_item_id or 0
+end
+function LittlePetData:GetSpecialLittlePetID()
+local item_id=self:GetSpecialLittlePetItemID()
+local id=self:GetLittlePetIDByItemID(item_id)
+return id
+end
+function LittlePetData:SetSpecialLittlePetAllCfg()
+local other_cfg=self:GetOtherCfg()
+local special_pet_cfg=self:GetSpecialLittlePetCfg()
+local little_pet_cfg=self:GetLittlePetCfg()
+if next(other_cfg)==nil or special_pet_cfg==nil or next(little_pet_cfg)==nil then
+return
+end
+local temp_list={}
+temp_list.buy_special_pet_need_gold=other_cfg[1].buy_special_pet_need_gold or 0
+temp_list.can_conversion_time_h=other_cfg[1].can_conversion_time_h or 0
+temp_list.index=special_pet_cfg.index or 0
+temp_list.pet_id_list={}
+temp_list.pet_id_list.pet_id_1=special_pet_cfg.pet_id_1 or 0
+temp_list.pet_id_list.pet_id_2=special_pet_cfg.pet_id_2 or 0
+temp_list.pet_id_list.pet_id_3=special_pet_cfg.pet_id_3 or 0
+temp_list.pet_id_list.pet_id_4=special_pet_cfg.pet_id_4 or 0
+temp_list.pet_id_list.pet_id_5=special_pet_cfg.pet_id_5 or 0
+temp_list.active_item_id=special_pet_cfg.active_item_id or 0
+local special_pet_id=self:GetLittlePetIDByItemID(special_pet_cfg.active_item_id)
+local special_little_pet_cfg=little_pet_cfg[special_pet_id]
+if special_little_pet_cfg==nil then
+return
+end
+temp_list.using_img_id=special_little_pet_cfg.using_img_id or 0
+temp_list.attr_list={}
+temp_list.attr_list.attr_value_0=special_little_pet_cfg.attr_value_0 or 0
+temp_list.attr_list.attr_value_1=special_little_pet_cfg.attr_value_1 or 0
+temp_list.attr_list.attr_value_2=special_little_pet_cfg.attr_value_2 or 0
+temp_list.attr_list.attr_addition=special_little_pet_cfg.attr_addition or 0
+self.special_pet_all_cfg=temp_list
+end
+function LittlePetData:GetSpecialLittlePetAllCfg()
+if self.special_pet_all_cfg==nil then
+self:SetSpecialLittlePetAllCfg()
+end
+return self.special_pet_all_cfg
+end
+function LittlePetData:SetTargetTitleAllCfg()
+local other_cfg=self:GetOtherCfg()
+if next(other_cfg)==nil then
+return
+end
+local temp_list={}
+temp_list.little_target_activate_reward=other_cfg[1].little_target_activate_reward
+temp_list.little_target_buy_need_gold=other_cfg[1].little_target_buy_need_gold or 0
+local title_cfg=ItemData.Instance:GetItemConfig(temp_list.little_target_activate_reward.item_id)
+if title_cfg==nil then
+return 0
+end
+temp_list.title_id=title_cfg.param1 or 0
+temp_list.power=title_cfg.power or 0
+temp_list.time_stamp=self:GetSpecialPetRemainFreeTime()
+self.target_title_all_cfg=temp_list
+end
+function LittlePetData:GetTargetTitleAllCfg()
+if self.target_title_all_cfg==nil then
+self:SetTargetTitleAllCfg()
+end
+return self.target_title_all_cfg
+end
+function LittlePetData:GetSpecialPetIsInBag()
+local item_id=self:GetSpecialLittlePetItemID()
+local index=ItemData.Instance:GetItemIndex(item_id)
+if index<0 then
+return 0
+end
+return 1
+end
+function LittlePetData:GetLittleTargetCanFetchFlag()
+return self.little_target_can_fetch_flag
+end
+function LittlePetData:GetLittleTargetHaveFetchFlag()
+return self.little_target_have_fetch_flag==1 or self:GetLittlePetTitleIsInBag()or self:GetSpecialPetIsActive()==1
+end
+function LittlePetData:GetLittlePetTitleIsInBag()
+local target_title_cfg=self:GetTargetTitleAllCfg()
+if target_title_cfg==nil then
+return false
+end
+local bag_index=ItemData.Instance:GetItemIndex(target_title_cfg.little_target_activate_reward.item_id)
+return bag_index~=-1
+end
+function LittlePetData:GetFeedLevelCfg(feed_level)
+if nil==feed_level then
+return
+end
+return self.feed_stuff_cfg[feed_level]
+end
+function LittlePetData:GetGridUpgradeStuffDataListByLevel(feed_level)
+local stuff_list={}
+local cfg=self:GetFeedLevelCfg(feed_level)
+if cfg==nil then
+return stuff_list
+end
+for i=0,3 do
+local data={}
+data.item_id=cfg["stuff_id_"..i]
+data.need_stuff_num=cfg["stuff_num_"..i]
+data.is_bind=0
+stuff_list[i]=data
+end
+return stuff_list
+end
+function LittlePetData:GetFeedAttrCfgByIndex(index,is_lover,item_id)
+local all_power=0
+if next(self.lover_pet_list)==nil and next(self.mine_pet_list)==nil then
+return 0
+end
+local feed_level=0
+if is_lover==0 and self.lover_pet_list~=nil and next(self.lover_pet_list)~=nil then
+for k,v in pairs(self.lover_pet_list)do
+if index==v.index then
+feed_level=v.feed_level
+end
+end
+end
+if is_lover==1 and self.mine_pet_list~=nil and next(self.mine_pet_list)~=nil then
+for k,v in pairs(self.mine_pet_list)do
+if index==v.index then
+feed_level=v.feed_level
+end
+end
+end
+local feed_cfg=self:GetFeedLevelCfg(feed_level)
+local percent=feed_cfg.base_attr_add_per/10000
+local pet_base_add_power=self:GetSinglePetFeedBaseAddPower(item_id,percent)
+local attr_list={}
+attr_list.maxhp=feed_cfg.max_hp or 0
+attr_list.fangyu=feed_cfg.fangyu or 0
+attr_list.gongji=feed_cfg.gongji or 0
+local fight_power=CommonDataManager.GetCapabilityCalculation(attr_list)
+all_power=pet_base_add_power+fight_power
+return all_power
+end
+function LittlePetData:GetSinglePetFeedBaseAddPower(item_id,percent)
+local base_capability=0
+local pet_attr=self:GetLittlePetBaseAttr(item_id)
+if nil==pet_attr or nil==pet_attr.maxhp then
+return base_capability
+end
+local base_attr={}
+base_attr.maxhp=pet_attr.maxhp*percent or 0
+base_attr.fangyu=pet_attr.fangyu*percent or 0
+base_attr.gongji=pet_attr.gongji*percent or 0
+base_capability=CommonDataManager.GetCapabilityCalculation(base_attr)
+return base_capability
+end
+function LittlePetData:GetFeedAttrCfgByLevel(feed_level)
+local feed_cfg={}
+feed_cfg=self:GetFeedLevelCfg(feed_level)
+return feed_cfg
+end
+function LittlePetData:GetMaxFeedLevel()
+local max_feed_level=0
+if self.feed_stuff_cfg~=nil and next(self.feed_stuff_cfg)then
+max_feed_level=self.feed_stuff_cfg[#self.feed_stuff_cfg].feed_level
+end
+return max_feed_level
+end
+function LittlePetData:CanFeedPetByFeedLevel(feed_level)
+local feed_flag=1
+local max_feed_level=self:GetMaxFeedLevel()
+if feed_level<max_feed_level then
+local stuff_list=self:GetGridUpgradeStuffDataListByLevel(feed_level)
+if stuff_list~=nil and next(stuff_list)~=nil then
+for i=1,4 do
+if stuff_list[i-1]then
+local data=stuff_list[i-1]
+local stuff_num=ItemData.Instance:GetItemNumInBagById(data.item_id)
+if data.need_stuff_num>stuff_num then
+feed_flag=0
+end
+end
+end
+end
+else
+feed_flag=0
+end
+return feed_flag
+end
+function LittlePetData:GetLittlePetFeedRemind()
+local equip_pet_list=self:GetSortAllPetList()
+local feed_flag=0
+if equip_pet_list==nil or next(equip_pet_list)==nil then
+return feed_flag
+end
+for k,v in pairs(equip_pet_list)do
+if v.feed_level then
+feed_flag=self:CanFeedPetByFeedLevel(v.feed_level)
+if feed_flag==1 then
+return feed_flag
+end
+end
+end
+return feed_flag
+end
+function LittlePetData:GetSortAllPetList()
+local all_pet_list={}
+local mine_pet_list=self.mine_pet_list or{}
+local lover_pet_list=self.lover_pet_list or{}
+for k,v in pairs(mine_pet_list)do
+table.insert(all_pet_list,v)
+end
+for k,v in pairs(lover_pet_list)do
+table.insert(all_pet_list,v)
+end
+if#all_pet_list>1 then
+table.sort(all_pet_list,LittlePetData.PetSort("info_type","index"))
+end
+return all_pet_list
+end
+function LittlePetData.PetSort(sort_key_name1,sort_key_name2)
+return function(a,b)
+local order_a=100000
+local order_b=100000
+if a[sort_key_name1]>b[sort_key_name1]then
+order_a=order_a+10000
+elseif a[sort_key_name1]<b[sort_key_name1]then
+order_b=order_b+10000
+end
+if nil==sort_key_name2 then return order_a>order_b end
+if a[sort_key_name2]<b[sort_key_name2]then
+order_a=order_a+1000
+elseif a[sort_key_name2]>b[sort_key_name2]then
+order_b=order_b+1000
+end
+return order_a>order_b
+end
+end
+function LittlePetData:GetBagLittlePetToyDataListByToyPart(toy_part)
+local equip_list=ItemData.Instance:GetItemListByBigType(GameEnum.ITEM_BIGTYPE_EQUIPMENT)
+local pet_toy_list={}
+for _,v in pairs(equip_list)do
+local item_cfg,big_type=ItemData.Instance:GetItemConfig(v.item_id)
+if nil~=item_cfg and GameEnum.ITEM_BIGTYPE_EQUIPMENT==big_type
+and item_cfg.sub_type==LITTLE_PET_TOY_PART_ITEM_TYPE[toy_part]then
+table.insert(pet_toy_list,v)
+end
+end
+if#pet_toy_list>1 then
+pet_toy_list=self:GetBagBestLittlePet(pet_toy_list)
+end
+return pet_toy_list
+end
+function LittlePetData:SetToyUpLevelAutoBuyFlag(flag)
+self.toy_auto_buy_flag=flag
+end
+function LittlePetData:GetToyUpLevelAutoBuyFlag()
+return self.toy_auto_buy_flag
+end
+function LittlePetData:GetSingleEquipToyCfgByIndexAndLevel(equip_index,level)
+local single_toy_cfg={}
+if nil==next(self.up_level_materials_list)or nil==self.up_level_materials_list[equip_index]or
+nil==self.up_level_materials_list[equip_index][level]then
+return single_toy_cfg
+end
+single_toy_cfg=self.up_level_materials_list[equip_index][level]
+return single_toy_cfg
+end
+function LittlePetData:GetToySinglePartMaxLevelByIndex(equip_index)
+local max_level=0
+if nil==equip_index or nil==next(self.up_level_materials_list)or nil==self.up_level_materials_list[equip_index-1]then
+return max_level
+end
+local part_list=self.up_level_materials_list[equip_index-1]
+max_level=part_list[#part_list]and part_list[#part_list].level or 0
+return max_level
+end
+function LittlePetData:GetSinglePetEquipInfo(pet_index,pet_info_type)
+local data_list={}
+if nil==pet_info_type or pet_info_type<0 or nil==pet_index then return data_list end
+local pet_info_list=pet_info_type==LITTLE_PET_TYPE.MINE_PET and self.mine_pet_list or self.lover_pet_list
+for k,v in pairs(pet_info_list)do
+if v.index==pet_index then
+data_list=v.equipment_llist
+end
+end
+return data_list
+end
+function LittlePetData:GetSinglePetEquipPartInfo(pet_index,pet_info_type,toy_part_index)
+local part_data_list={}
+if nil==pet_info_type or pet_info_type<0 or nil==pet_index or nil==toy_part_index then return part_data_list end
+local equip_pet_list=self:GetSinglePetEquipInfo(pet_index,pet_info_type)
+if nil==equip_pet_list or nil==next(equip_pet_list)then return part_data_list end
+local part_data_list=equip_pet_list[toy_part_index]
+return part_data_list
+end
+function LittlePetData:GetSinglePetToyPartPower(pet_index,pet_info_type,toy_part_index,flag)
+local power=0
+local next_level_flag=flag or false
+if nil==pet_info_type or pet_info_type<0 or nil==pet_index or nil==toy_part_index then return power end
+local equip_part_list=self:GetSinglePetEquipPartInfo(pet_index,pet_info_type,toy_part_index)
+if nil==equip_part_list or nil==equip_part_list.equipment_id then return power end
+local equipment_id=equip_part_list.equipment_id
+local level=next_level_flag and equip_part_list.level+1 or equip_part_list.level
+if equipment_id==0 then return power end
+local part_cfg=self:GetSingleEquipToyCfgByIndexAndLevel(toy_part_index-1,level+1)
+local part_power=self:GetPartPower(part_cfg)
+power=power+part_power
+local percent=part_cfg.base_attr_add_per or 0
+local item_cfg=ItemData.Instance:GetItemConfig(equipment_id)
+local base_power=self:GetBasePower(item_cfg,percent)
+power=power+base_power
+return power
+end
+function LittlePetData:GetPartPower(part_cfg)
+local part_capability=0
+if nil==part_cfg or nil==part_cfg.maxhp then return part_capability end
+local part_attr=CommonStruct.Attribute()
+part_attr.max_hp=part_cfg.maxhp
+part_attr.gong_ji=part_cfg.gongji
+part_attr.fang_yu=part_cfg.fangyu
+part_capability=CommonDataManager.GetCapabilityCalculation(part_attr)
+return part_capability
+end
+function LittlePetData:GetBasePower(item_cfg,percent)
+local base_capability=0
+if nil==item_cfg or nil==item_cfg.hp then return base_capability end
+local base_attr=CommonStruct.Attribute()
+local per=1+percent/10000
+base_attr.max_hp=item_cfg.hp*per
+base_attr.gong_ji=item_cfg.attack*per
+base_attr.fang_yu=item_cfg.fangyu*per
+base_capability=CommonDataManager.GetCapabilityCalculation(base_attr)
+return base_capability
+end
+function LittlePetData:GetSinglePetToyPartAttr(part_cfg)
+local part_attr={}
+if nil==part_cfg or nil==part_cfg.maxhp then return part_attr end
+local percent=part_cfg.base_attr_add_per
+local per=percent and percent/100 or 0
+part_attr.max_hp=part_cfg.maxhp
+part_attr.gong_ji=part_cfg.gongji
+part_attr.fang_yu=part_cfg.fangyu
+part_attr.per=per
+return part_attr
+end
+function LittlePetData:GetSinglePetToyPower(pet_index,pet_info_type)
+local power=0
+for i=1,GameEnum.LITTLEPET_EQUIP_INDEX_MAX_NUM do
+local part_power=self:GetSinglePetToyPartPower(pet_index,pet_info_type,i)or 0
+power=power+part_power
+end
+return power
+end
+function LittlePetData:SinglePetToyRemind(pet_index,info_type)
+local is_remind=false
+local remind_list={}
+local can_equip_part_list={}
+local can_replace_list={}
+local can_up_level_list={}
+local pet_equip_info=self:GetSinglePetEquipInfo(pet_index,info_type)
+if nil==next(pet_equip_info)then
+return is_remind,remind_list
+end
+for k,v in pairs(pet_equip_info)do
+local is_up_level=self:SinglePetIsCanUpLevel(k,v)
+if is_up_level then
+is_remind=true
+can_up_level_list[k]=k
+end
+if info_type==LITTLE_PET_TYPE.MINE_PET then
+local is_can=self:SinglePetIsCanEquipToy(k,v)
+if is_can then
+is_remind=true
+can_equip_part_list[k]=k
+end
+local is_replace=self:SinglePetIsCanReplace(k,v)
+if is_replace then
+is_remind=true
+can_replace_list[k]=k
+end
+end
+end
+remind_list.can_equip_part_list=can_equip_part_list
+remind_list.can_replace_list=can_replace_list
+remind_list.can_up_level_list=can_up_level_list
+return is_remind,remind_list
+end
+function LittlePetData:SinglePetIsCanEquipToy(part_num,list)
+local is_can=false
+local pet_equip_info=list
+if nil==pet_equip_info or nil==pet_equip_info.equipment_id or pet_equip_info.equipment_id~=0 then return is_can end
+local list=self:GetBagLittlePetToyDataListByToyPart(part_num)
+if list and#list>0 then
+is_can=true
+end
+return is_can
+end
+function LittlePetData:SinglePetIsCanReplace(part_num,list)
+local is_have=false
+local pet_equip_info=list
+if nil==pet_equip_info or nil==pet_equip_info.equipment_id or pet_equip_info.equipment_id==0 then return is_have end
+local list=self:GetBagLittlePetToyDataListByToyPart(part_num)
+if nil==list or#list<=0 then return is_have end
+local item_cfg=ItemData.Instance:GetItemConfig(pet_equip_info.equipment_id)
+local color=item_cfg and item_cfg.color or 0
+for k,v in pairs(list)do
+local item_id=v.item_id or 0
+local cfg=ItemData.Instance:GetItemConfig(item_id)
+if cfg and cfg.color>color then
+is_have=true
+break
+end
+end
+return is_have
+end
+function LittlePetData:SinglePetIsCanUpLevel(part_num,list)
+local is_up_level=false
+local pet_equip_info=list
+if nil==pet_equip_info or nil==pet_equip_info.equipment_id or pet_equip_info.equipment_id==0 then return is_up_level end
+local cur_toy_level=pet_equip_info.level or 0
+local max_lexel=self:GetToySinglePartMaxLevelByIndex(part_num)
+if max_lexel>0 and cur_toy_level>=max_lexel or max_lexel<=0 then return is_up_level end
+local cfg=self:GetSingleEquipToyCfgByIndexAndLevel(part_num-1,cur_toy_level+1)
+if nil==next(cfg)then return is_up_level end
+local need_num=cfg.stuff_num
+local stuff_item_id=cfg.stuff_id or 0
+local has_num=ItemData.Instance:GetItemNumInBagById(stuff_item_id)
+if need_num and has_num>=need_num then
+is_up_level=true
+end
+return is_up_level
+end
+function LittlePetData:GetLittlePetToyRemind()
+local remind_num=0
+local data_list=self:GetSortAllPetList()
+if nil==data_list or nil==next(data_list)then return remind_num end
+for k,v in pairs(data_list)do
+local pet_index=v.index
+local info_type=v.info_type
+local is_remind=self:SinglePetToyRemind(pet_index,info_type)
+if is_remind then
+remind_num=1
+break
+end
+end
+return remind_num
+end
+function LittlePetData:GetShowRandomZhenXiUseImgId()
+local pet_list={}
+local cfg=self:GetLittlePetCfg()
+if nil==next(cfg)then return pet_list end
+for i=1,2 do
+local pet_cfg=cfg[#cfg-i]
+if pet_cfg then
+table.insert(pet_list,pet_cfg)
+end
+end
+return pet_list
+end
+function LittlePetData:IsHaveFreeTimesByInfo()
+local is_free=false
+local other_cfg=self:GetOtherCfg()
+if self.all_info_list and self.all_info_list.last_free_chou_timestamp and other_cfg[1]then
+local sever_time=TimeCtrl.Instance:GetServerTime()
+local free_time=self.all_info_list.last_free_chou_timestamp
+local free_jian_ge=other_cfg[1].free_chou_interval_h or 0
+is_free=sever_time>(free_time+free_jian_ge*3600)
+end
+return is_free
+end
+function LittlePetData:GetChouJiangGoldIsEnough(price)
+local is_enough=false
+local vo=GameVoManager.Instance:GetMainRoleVo()
+local have_gold=vo and vo.gold or 0
+local need_gold=price
+if have_gold>=need_gold then
+is_enough=true
+end
+return is_enough
+end
+function LittlePetData:SetChouJiangAniState(is_on)
+self.is_can_play_chou_jiang_ani=not value
+end
+function LittlePetData:GetChouJiangAniState()
+return self.is_can_play_chou_jiang_ani
+end
+function LittlePetData:GetChouJiangRewardDataList()
+return self.shop_chou_jiang_reward_list or{}
+end
+function LittlePetData:GetChouJiangAngleSeq()
+local chou_jiang_cfg=self:GetChoujiangCfg()
+local angle_index=0
+if nil==next(chou_jiang_cfg)or nil==self.reward_seq or self.reward_seq<-1 then return angle_index end
+local info_seq=self.reward_seq==-1 and 0 or self.reward_seq
+for k,v in pairs(chou_jiang_cfg)do
+if v.seq==info_seq then
+angle_index=v.caowei
+break
+end
+end
+return angle_index
+end
+function LittlePetData:GetLittlePetShopRemind()
+if self:IsHaveFreeTimesByInfo()then
+return 1
+end
+local warehouse_point=self:GetLittlePetWarehouseRemind()
+if warehouse_point>0 then
+return 1
+end
+return 0
+end
+function LittlePetData:GetCurJiFenByInfo()
+local ji_fen=self.all_info_list and self.all_info_list.score or 0
+return ji_fen
+end
+function LittlePetData:SetLittlePetWarehouseList(list)
+if#list>1 then
+self:GetBagBestLittlePet(list)
+end
+self.little_pet_warehouse_list=list
+end
+function LittlePetData:GetLittlePetWarehouseList()
+return self.little_pet_warehouse_list
+end
+function LittlePetData:IsHavePetReward(protocol)
+local list=self:GetLittlePetRewardList(protocol)
+self:SetLittlePetWarehouseList(list)
+end
+function LittlePetData:GetLittlePetRewardList(list)
+local reward_list={}
+if nil==list then return reward_list end
+for k,v in pairs(list)do
+local item_id=v.item_id
+local is_pet_item=self:IsLittlePetItem(item_id)
+if is_pet_item then
+table.insert(reward_list,v)
+end
+end
+return reward_list
+end
+function LittlePetData:IsLittlePetItem(item_id,flag)
+local is_flag=flag or false
+local is_pet_item=false
+local cfg,big_type=ItemData.Instance:GetItemConfig(item_id)
+if nil==cfg then return is_pet_item end
+if GameEnum.ITEM_BIGTYPE_EXPENSE==big_type and cfg.use_type==GameEnum.USE_TYPE_LITTLE_PET then
+is_pet_item=true
+end
+if cfg.search_type==GameEnum.USE_TYPE_LITTLE_PET_FEED then
+is_pet_item=true
+end
+if not is_flag then return is_pet_item end
+if GameEnum.ITEM_BIGTYPE_EQUIPMENT==big_type and EquipData.IsLittlePetToyType(cfg.sub_type)then
+is_pet_item=true
+end
+return is_pet_item
+end
+function LittlePetData:GetLittlePetWarehouseRemind()
+local warehouse_list=self:GetLittlePetWarehouseList()
+if#warehouse_list>0 then
+return 1
+end
+return 0
+end
+function LittlePetData:GetLittlePetAppearInterval()
+local other_cfg=self:GetOtherCfg()
+appera_interval=other_cfg[1]and other_cfg[1].pet_appear or 0
+return appera_interval
+end
+function LittlePetData:GetMineEquipPetCount()
+local count=0
+local list={}
+if nil==self.mine_pet_list then return count end
+for k,v in pairs(self.mine_pet_list)do
+table.insert(list,v)
+end
+count=#list
+return count
+end
+function LittlePetData:GetSinglePetCfgByPetId(pet_id)
+local pet_list={}
+local cfg=self:GetLittlePetCfg()
+if nil==next(cfg)or nil==pet_id then return pet_list end
+for k,v in pairs(cfg)do
+if pet_id==v.id then
+pet_list=v
+break
+end
+end
+return pet_list
+end
+function LittlePetData:IsRequirePetWalkPro()
+local is_require=false
+local mine_pet_count=self:GetMineEquipPetCount()
+local is_open=OpenFunData.Instance:CheckIsHide("littlepet")
+local fb_scene_cfg=Scene.Instance:GetCurFbSceneCfg()
+if is_open and mine_pet_count>0 and fb_scene_cfg.pb_pet and fb_scene_cfg.pb_pet~=1 then
+is_require=true
+end
+return is_require
+end
+function LittlePetData:SetTakeOffPetId(id)
+self.cur_take_off_pet_id=id or 0
+end
+function LittlePetData:GetTakeOffPetId()
+return self.cur_take_off_pet_id
+end
+function LittlePetData:SetSceneShowPetId(id)
+self.cur_scene_show_pet_id=id or 0
+end
+function LittlePetData:GetSceneShowPetId()
+return self.cur_scene_show_pet_id
+end
+function LittlePetData:IsScenceShowPetId()
+local is_same=false
+local take_off_pet_id=self:GetTakeOffPetId()
+local scene_show_pet_id=self:GetSceneShowPetId()
+if take_off_pet_id==0 or scene_show_pet_id==0 then return is_same end
+if take_off_pet_id==scene_show_pet_id then
+is_same=true
+self:SetSceneShowPetId(0)
+self:SetTakeOffPetId(0)
+end
+return is_same
+end

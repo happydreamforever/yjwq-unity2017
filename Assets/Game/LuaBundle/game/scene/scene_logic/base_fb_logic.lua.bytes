@@ -1,0 +1,23 @@
+BaseFbLogic=BaseFbLogic or BaseClass(BaseSceneLogic)
+function BaseFbLogic:__init()
+end
+function BaseFbLogic:__delete()
+end
+function BaseFbLogic:Enter(old_scene_type,new_scene_type)
+BaseSceneLogic.Enter(self,old_scene_type,new_scene_type)
+local fb_cfg=Scene.Instance:GetCurFbSceneCfg()
+ViewManager.Instance:Close(ViewName.TaskDialog)
+end
+function BaseFbLogic:Out(old_scene_type,new_scene_type)
+BaseSceneLogic.Out(self,old_scene_type,new_scene_type)
+end
+function BaseFbLogic:GetMoveObjAllInfoFrequency()
+return 3
+end
+function BaseSceneLogic:GetFbSceneShowFbIconCfgList()
+end
+function BaseFbLogic:OnClickHeadHandler(is_show)
+end
+function BaseFbLogic:IsShowVictoryView()
+return false
+end

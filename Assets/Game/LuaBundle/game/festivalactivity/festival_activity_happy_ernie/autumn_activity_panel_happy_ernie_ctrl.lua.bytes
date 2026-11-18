@@ -1,0 +1,36 @@
+require("game/festivalactivity/festival_activity_happy_ernie/autumn_activity_panel_happy_ernie_view")
+require("game/festivalactivity/festival_activity_happy_ernie/autumn_activity_panel_happy_ernie_data")
+FestivalHappyErnieActivityCtrl=FestivalHappyErnieActivityCtrl or BaseClass(BaseController)
+function FestivalHappyErnieActivityCtrl:__init()
+if nil~=FestivalHappyErnieActivityCtrl.Instance then
+return
+end
+FestivalHappyErnieActivityCtrl.Instance=self
+self.autumn_huanleyao_data=AutumnHappyErnieData.New()
+self:RegisterAllProtocols()
+end
+function FestivalHappyErnieActivityCtrl:__delete()
+FestivalHappyErnieActivityCtrl.Instance=nil
+if self.autumn_huanleyao_data then
+self.autumn_huanleyao_data:DeleteMe()
+end
+end
+function FestivalHappyErnieActivityCtrl:RegisterAllProtocols()
+self:RegisterProtocol(SCRAHuanLeYaoJiangTwoInfo,"OnSCRAMiJingXunBaoTwoInfo")
+self:RegisterProtocol(SCRAHuanLeYaoJiangTaoResultTwoInfo,"OnSCRAHappyErnieTaoResultTwoInfo")
+end
+function FestivalHappyErnieActivityCtrl:OnSCRAMiJingXunBaoTwoInfo(protocol)
+local server_time=TimeCtrl.Instance:GetServerTime()
+self.autumn_huanleyao_data:SetRAHappyErnieInfo(protocol)
+FestivalActivityCtrl.Instance:FlushView("autumnhappyerniebiew")
+RemindManager.Instance:Fire(RemindName.ZhongQiuHappyErnieRemind)
+if server_time<protocol.ra_huanleyaojiang_next_free_tao_timestamp then
+RemindManager.Instance:AddNextRemindTime(RemindName.ZhongQiuHappyErnieRemind,protocol.ra_huanleyaojiang_next_free_tao_timestamp-server_time)
+end
+end
+function FestivalHappyErnieActivityCtrl:OnSCRAHappyErnieTaoResultTwoInfo(protocol)
+self.autumn_huanleyao_data:SetRAHappyErnieTaoResultInfo(protocol)
+TipsCtrl.Instance:ShowTreasureView(self.autumn_huanleyao_data:GetChestShopMode())
+FestivalActivityCtrl.Instance:FlushView("autumnhappyerniebiew")
+RemindManager.Instance:Fire(RemindName.ZhongQiuHappyErnieRemind)
+end

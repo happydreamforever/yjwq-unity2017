@@ -1,0 +1,11 @@
+MainUIViewHideShow=MainUIViewHideShow or BaseClass(BaseRender)
+function MainUIViewHideShow:__init()
+self.fishing_panel=self:FindObj("FishingPanel")
+self.is_fishing=self:FindVariable("IsFishing")
+end
+function MainUIViewHideShow:__delete()
+end
+function MainUIViewHideShow:HideShowFishing(value)
+self.is_fishing:SetValue(value)
+self.fishing_panel.toggle.isOn=value
+end

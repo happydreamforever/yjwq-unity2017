@@ -1,0 +1,494 @@
+MINING_AREA_TYPE_NUM=3
+MINING_MINE_TYPE_NUM=5
+local function LoadLittlePetSingleInfo()
+local single_pet={}
+single_pet.index=MsgAdapter.ReadInt()
+single_pet.id=MsgAdapter.ReadShort()
+single_pet.info_type=MsgAdapter.ReadShort()
+single_pet.pet_name=MsgAdapter.ReadStrN(32)
+local attr_list={}
+attr_list.maxhp=MsgAdapter.ReadInt()
+attr_list.gongji=MsgAdapter.ReadInt()
+attr_list.fangyu=MsgAdapter.ReadInt()
+attr_list.mingzhong=MsgAdapter.ReadInt()
+attr_list.shanbi=MsgAdapter.ReadInt()
+attr_list.baoji=MsgAdapter.ReadInt()
+attr_list.jianren=MsgAdapter.ReadInt()
+single_pet.attr_list=attr_list
+single_pet.baoshi_active_time=MsgAdapter.ReadUInt()
+single_pet.feed_degree=MsgAdapter.ReadShort()
+single_pet.interact_times=MsgAdapter.ReadShort()
+single_pet.feed_level=MsgAdapter.ReadShort()
+single_pet.reserve_sh=MsgAdapter.ReadShort()
+single_pet.point_list={}
+for i=1,GameEnum.LITTLEPET_QIANGHUAPOINT_CURRENT_NUM do
+local grid_value_list={}
+for i=1,GameEnum.LITTLEPET_QIANGHUAGRID_MAX_NUM do
+local qiang_hua_item={}
+qiang_hua_item.arrt_type=MsgAdapter.ReadShort()
+qiang_hua_item.grid_index=MsgAdapter.ReadShort()
+qiang_hua_item.attr_value=MsgAdapter.ReadInt()
+grid_value_list[i]=qiang_hua_item
+end
+single_pet.point_list[i]=grid_value_list
+end
+single_pet.equipment_llist={}
+for i=1,GameEnum.LITTLEPET_EQUIP_INDEX_MAX_NUM do
+local single_equip={}
+single_equip.equipment_id=MsgAdapter.ReadUShort()
+single_equip.level=MsgAdapter.ReadShort()
+single_pet.equipment_llist[i]=single_equip
+end
+return single_pet
+end
+CSLittlePetREQ=CSLittlePetREQ or BaseClass(BaseProtocolStruct)
+function CSLittlePetREQ:__init()
+self.msg_type=8001
+self.opera_type=0
+self.param1=0
+self.param2=0
+self.param3=0
+end
+function CSLittlePetREQ:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.opera_type)
+MsgAdapter.WriteInt(self.param1)
+MsgAdapter.WriteInt(self.param2)
+MsgAdapter.WriteInt(self.param3)
+end
+CSLittlePetRename=CSLittlePetRename or BaseClass(BaseProtocolStruct)
+function CSLittlePetRename:__init()
+self.msg_type=8002
+self.index=0
+self.pet_name=""
+end
+function CSLittlePetRename:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.index)
+MsgAdapter.WriteStrN(self.pet_name,32)
+end
+SCLittlePetAllInfo=SCLittlePetAllInfo or BaseClass(BaseProtocolStruct)
+function SCLittlePetAllInfo:__init()
+self.msg_type=8050
+end
+function SCLittlePetAllInfo:Decode()
+self.score=MsgAdapter.ReadInt()
+self.last_free_chou_timestamp=MsgAdapter.ReadUInt()
+self.interact_times=MsgAdapter.ReadShort()
+self.pet_count=MsgAdapter.ReadShort()
+self.pet_list={}
+if self.pet_count==0 then return end
+for i=1,self.pet_count do
+self.pet_list[i]=LoadLittlePetSingleInfo()
+end
+end
+SCLittlePetSingleInfo=SCLittlePetSingleInfo or BaseClass(BaseProtocolStruct)
+function SCLittlePetSingleInfo:__init()
+self.msg_type=8051
+end
+function SCLittlePetSingleInfo:Decode()
+self.pet_single=LoadLittlePetSingleInfo()
+end
+SCLittlePetChangeInfo=SCLittlePetChangeInfo or BaseClass(BaseProtocolStruct)
+function SCLittlePetChangeInfo:__init()
+self.msg_type=8052
+end
+function SCLittlePetChangeInfo:Decode()
+self.pet_index=MsgAdapter.ReadChar()
+self.is_self=MsgAdapter.ReadChar()
+self.point_type=MsgAdapter.ReadChar()
+self.grid_index=MsgAdapter.ReadChar()
+local grid_item={}
+grid_item.arrt_type=MsgAdapter.ReadShort()
+grid_item.grid_index=MsgAdapter.ReadShort()
+grid_item.attr_value=MsgAdapter.ReadInt()
+self.gridvalue=grid_item
+end
+SCLittlePetChouRewardList=SCLittlePetChouRewardList or BaseClass(BaseProtocolStruct)
+function SCLittlePetChouRewardList:__init()
+self.msg_type=8053
+end
+function SCLittlePetChouRewardList:Decode()
+self.list_count=MsgAdapter.ReadInt()
+self.final_reward_seq=MsgAdapter.ReadInt()
+self.reward_list={}
+if self.list_count==0 then return end
+for i=1,self.list_count do
+local reward_item={}
+reward_item.item_id=MsgAdapter.ReadInt()
+reward_item.item_num=MsgAdapter.ReadShort()
+reward_item.is_bind=MsgAdapter.ReadShort()
+self.reward_list[i]=reward_item
+end
+end
+SCLittlePetNotifyInfo=SCLittlePetNotifyInfo or BaseClass(BaseProtocolStruct)
+function SCLittlePetNotifyInfo:__init()
+self.msg_type=8054
+end
+function SCLittlePetNotifyInfo:Decode()
+self.param_type=MsgAdapter.ReadInt()
+self.param1=MsgAdapter.ReadUInt()
+self.param2=MsgAdapter.ReadInt()
+self.param3=MsgAdapter.ReadInt()
+self.param4=MsgAdapter.ReadUInt()
+end
+SCLittlePetFriendInfo=SCLittlePetFriendInfo or BaseClass(BaseProtocolStruct)
+function SCLittlePetFriendInfo:__init()
+self.msg_type=8055
+end
+function SCLittlePetFriendInfo:Decode()
+self.count=MsgAdapter.ReadInt()
+self.pet_friend_list={}
+if self.count==0 then return end
+for i=1,self.count do
+local pet_friend={}
+pet_friend.friend_uid=MsgAdapter.ReadInt()
+pet_friend.prof=MsgAdapter.ReadShort()
+pet_friend.sex=MsgAdapter.ReadShort()
+pet_friend.owner_name=MsgAdapter.ReadStrN(32)
+pet_friend.pet_num=MsgAdapter.ReadInt()
+self.pet_friend_list[i]=pet_friend
+end
+end
+SCLittlePetUsingImg=SCLittlePetUsingImg or BaseClass(BaseProtocolStruct)
+function SCLittlePetUsingImg:__init()
+self.msg_type=8056
+end
+function SCLittlePetUsingImg:Decode()
+self.role_id=MsgAdapter.ReadInt()
+self.using_pet_id=MsgAdapter.ReadInt()
+self.pet_name=MsgAdapter.ReadStrN(32)
+end
+SCLittlePetFriendPetListInfo=SCLittlePetFriendPetListInfo or BaseClass(BaseProtocolStruct)
+function SCLittlePetFriendPetListInfo:__init()
+self.msg_type=8057
+end
+function SCLittlePetFriendPetListInfo:Decode()
+self.count=MsgAdapter.ReadInt()
+self.pet_list={}
+if self.count==0 then return end
+for i=1,self.count do
+local pet_item={}
+pet_item.index=MsgAdapter.ReadInt()
+pet_item.pet_id=MsgAdapter.ReadInt()
+pet_item.info_type=MsgAdapter.ReadInt()
+pet_item.pet_name=MsgAdapter.ReadStrN(32)
+pet_item.interact_times=MsgAdapter.ReadShort()
+pet_item.reserve=MsgAdapter.ReadShort()
+self.pet_list[i]=pet_item
+end
+end
+SCLittlePetInteractLog=SCLittlePetInteractLog or BaseClass(BaseProtocolStruct)
+function SCLittlePetInteractLog:__init()
+self.msg_type=8058
+end
+function SCLittlePetInteractLog:Decode()
+self.count=MsgAdapter.ReadInt()
+self.log_list={}
+if self.count==0 then return end
+for i=1,self.count do
+local log_item={}
+log_item.name=MsgAdapter.ReadStrN(32)
+log_item.pet_id=MsgAdapter.ReadInt()
+log_item.timestamp=MsgAdapter.ReadUInt()
+log_item.pet_name=MsgAdapter.ReadStrN(32)
+self.log_list[i]=log_item
+end
+end
+SCLittlePetRename=SCLittlePetRename or BaseClass(BaseProtocolStruct)
+function SCLittlePetRename:__init()
+self.msg_type=8059
+end
+function SCLittlePetRename:Decode()
+self.index=MsgAdapter.ReadShort()
+self.info_type=MsgAdapter.ReadShort()
+self.pet_name=MsgAdapter.ReadStrN(32)
+end
+SCConversionPetInfo=SCConversionPetInfo or BaseClass(BaseProtocolStruct)
+function SCConversionPetInfo:__init()
+self.msg_type=8061
+end
+function SCConversionPetInfo:Decode()
+self.can_received_pet_flag=MsgAdapter.ReadShort()
+self.received_pet_flag=MsgAdapter.ReadShort()
+self.conversion_special_pet_end_timestamp=MsgAdapter.ReadUInt()
+self.little_target_can_fetch_flag=MsgAdapter.ReadChar()
+self.little_target_have_fetch_flag=MsgAdapter.ReadChar()
+self.reserve_sh=MsgAdapter.ReadShort()
+end
+CSDressingRoomOpera=CSDressingRoomOpera or BaseClass(BaseProtocolStruct)
+function CSDressingRoomOpera:__init()
+self.msg_type=8070
+self.opera_type=0
+end
+function CSDressingRoomOpera:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.opera_type)
+end
+SCDressingRoomInfo=SCDressingRoomInfo or BaseClass(BaseProtocolStruct)
+function SCDressingRoomInfo:__init()
+self.msg_type=8071
+end
+function SCDressingRoomInfo:Decode()
+self.single_img_count=MsgAdapter.ReadInt()
+self.info_list={}
+if self.single_img_count==0 then return end
+for i=1,self.single_img_count do
+self.info_list[i]=MsgAdapter.ReadInt()
+end
+end
+SCDressingRoomSingleInfo=SCDressingRoomSingleInfo or BaseClass(BaseProtocolStruct)
+function SCDressingRoomSingleInfo:__init()
+self.msg_type=8072
+end
+function SCDressingRoomSingleInfo:Decode()
+self.is_active=MsgAdapter.ReadInt()
+self.info={}
+self.info.suit_index=MsgAdapter.ReadShort()
+self.info.img_index=MsgAdapter.ReadShort()
+end
+CSDressingRoomExchange=CSDressingRoomExchange or BaseClass(BaseProtocolStruct)
+function CSDressingRoomExchange:__init()
+self.msg_type=8073
+self.suit_index=-1
+self.sub_index=-1
+end
+function CSDressingRoomExchange:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteInt(self.suit_index)
+MsgAdapter.WriteInt(self.sub_index)
+end
+CSCrossMiningOperaReq=CSCrossMiningOperaReq or BaseClass(BaseProtocolStruct)
+function CSCrossMiningOperaReq:__init()
+self.msg_type=8750
+self.req_type=0
+self.param1=0
+self.param2=0
+self.param3=0
+end
+function CSCrossMiningOperaReq:Encode()
+MsgAdapter.WriteBegin(self.msg_type)
+MsgAdapter.WriteUShort(self.req_type)
+MsgAdapter.WriteUShort(self.param1)
+MsgAdapter.WriteUShort(self.param2)
+MsgAdapter.WriteUShort(self.param3)
+end
+SCCrossMiningRoleInfo=SCCrossMiningRoleInfo or BaseClass(BaseProtocolStruct)
+function SCCrossMiningRoleInfo:__init()
+self.msg_type=8751
+end
+function SCCrossMiningRoleInfo:Decode()
+self.role_id=MsgAdapter.ReadUInt()
+self.plat_id=MsgAdapter.ReadUInt()
+self.uuid=self.role_id+(self.plat_id*(2^32))
+self.name=MsgAdapter.ReadStrN(32)
+self.status=MsgAdapter.ReadInt()
+self.combo_times=MsgAdapter.ReadInt()
+self.max_combo_times=MsgAdapter.ReadInt()
+self.used_mining_times=MsgAdapter.ReadShort()
+self.add_mining_times=MsgAdapter.ReadShort()
+self.score=MsgAdapter.ReadInt()
+self.start_mining_timestamp=MsgAdapter.ReadUInt()
+self.enter_scene_timestamp=MsgAdapter.ReadUInt()
+self.hit_area_times_list={}
+for i=1,MINING_AREA_TYPE_NUM do
+self.hit_area_times_list[i]=MsgAdapter.ReadInt()
+end
+self.mine_num_list={}
+for i=1,MINING_MINE_TYPE_NUM do
+self.mine_num_list[i]=MsgAdapter.ReadInt()
+end
+self.buy_buff_times=MsgAdapter.ReadInt()
+self.buff_end_time=MsgAdapter.ReadUInt()
+self.use_skill_times=MsgAdapter.ReadInt()
+self.next_skill_perfrom_timestamp=MsgAdapter.ReadUInt()
+end
+SCCrossMiningRankInfo=SCCrossMiningRankInfo or BaseClass(BaseProtocolStruct)
+function SCCrossMiningRankInfo:__init()
+self.msg_type=8752
+end
+function SCCrossMiningRankInfo:Decode()
+self.rank_item_count=MsgAdapter.ReadInt()
+self.rank_item_list={}
+for i=1,self.rank_item_count do
+local rank_item={}
+rank_item.role_id=MsgAdapter.ReadUInt()
+rank_item.plat_id=MsgAdapter.ReadUInt()
+rank_item.uuid=rank_item.role_id+(rank_item.plat_id*(2^32))
+rank_item.name=MsgAdapter.ReadStrN(32)
+rank_item.score=MsgAdapter.ReadInt()
+table.insert(self.rank_item_list,rank_item)
+end
+end
+SCCrossMiningResultInfo=SCCrossMiningResultInfo or BaseClass(BaseProtocolStruct)
+function SCCrossMiningResultInfo:__init()
+self.msg_type=8753
+end
+function SCCrossMiningResultInfo:Decode()
+self.result_type=MsgAdapter.ReadInt()
+self.mining_area=MsgAdapter.ReadInt()
+self.param_1=MsgAdapter.ReadInt()
+self.param_2=MsgAdapter.ReadInt()
+self.param_3=MsgAdapter.ReadInt()
+end
+SCCrossMiningGatherPosInfo=SCCrossMiningGatherPosInfo or BaseClass(BaseProtocolStruct)
+function SCCrossMiningGatherPosInfo:__init()
+self.msg_type=8754
+end
+function SCCrossMiningGatherPosInfo:Decode()
+self.pos_count=MsgAdapter.ReadInt()
+self.pos_list={}
+for i=1,self.pos_count do
+local gather_id=MsgAdapter.ReadInt()
+self.pos_list[i]=ProtocolStruct.ReadPosiInfo()
+self.pos_list[i].gather_id=gather_id
+end
+end
+SCCrossMiningRefreshNotiy=SCCrossMiningRefreshNotiy or BaseClass(BaseProtocolStruct)
+function SCCrossMiningRefreshNotiy:__init()
+self.msg_type=8755
+end
+function SCCrossMiningRefreshNotiy:Decode()
+end
+SCCrossMiningBeStealedInfo=SCCrossMiningBeStealedInfo or BaseClass(BaseProtocolStruct)
+function SCCrossMiningBeStealedInfo:__init()
+self.msg_type=8756
+end
+function SCCrossMiningBeStealedInfo:Decode()
+self.item_count=MsgAdapter.ReadInt()
+self.item_list={}
+for i=1,self.item_count do
+local item={}
+item.mining_type=MsgAdapter.ReadShort()
+item.num=MsgAdapter.ReadShort()
+table.insert(self.item_list,item)
+end
+end
+SCLittlePetWalk=SCLittlePetWalk or BaseClass(BaseProtocolStruct)
+function SCLittlePetWalk:__init()
+self.msg_type=8060
+end
+function SCLittlePetWalk:Decode()
+self.obj_id=MsgAdapter.ReadUShort()
+self.reserve_sh=MsgAdapter.ReadShort()
+self.pet_id=MsgAdapter.ReadInt()
+self.pet_name=MsgAdapter.ReadStrN(32)
+end
+SCRAOfflineSingleChargeInfo=SCRAOfflineSingleChargeInfo or BaseClass(BaseProtocolStruct)
+function SCRAOfflineSingleChargeInfo:__init()
+self.msg_type=8080
+self.reward_times={}
+self.act_id=0
+self.charge_max_value=0
+end
+function SCRAOfflineSingleChargeInfo:Decode()
+self.act_id=MsgAdapter.ReadInt()
+self.charge_max_value=MsgAdapter.ReadInt()
+for i=1,10 do
+self.reward_times[i]=MsgAdapter.ReadInt()
+end
+end
+SCRAOfflineTotalChargeInfo=SCRAOfflineTotalChargeInfo or BaseClass(BaseProtocolStruct)
+function SCRAOfflineTotalChargeInfo:__init()
+self.msg_type=8081
+self.act_id=0
+self.charge_max_value=0
+self.reward_flag={}
+end
+function SCRAOfflineTotalChargeInfo:Decode()
+self.act_id=MsgAdapter.ReadInt()
+self.charge_max_value=MsgAdapter.ReadInt()
+self.reward_flag=MsgAdapter.ReadInt()
+end
+SCPlantingTreeRankInfo=SCPlantingTreeRankInfo or BaseClass(BaseProtocolStruct)
+function SCPlantingTreeRankInfo:__init()
+self.msg_type=8082
+self.rank_type=0
+self.rank_list_count=0
+self.opera_times=0
+self.rank_list={}
+end
+function SCPlantingTreeRankInfo:Decode()
+self.rank_type=MsgAdapter.ReadInt()
+self.opera_times=MsgAdapter.ReadInt()
+self.rank_list_count=MsgAdapter.ReadInt()
+self.rank_list={}
+for i=1,self.rank_list_count do
+local temp={}
+temp.uid=MsgAdapter.ReadInt()
+temp.name=MsgAdapter.ReadStrN(32)
+temp.opera_items=MsgAdapter.ReadInt()
+temp.prof=MsgAdapter.ReadChar()
+temp.sex=MsgAdapter.ReadChar()
+local res=MsgAdapter.ReadShort()
+self.rank_list[i]=temp
+end
+end
+SCPlantingTreeTreeInfo=SCPlantingTreeTreeInfo or BaseClass(BaseProtocolStruct)
+function SCPlantingTreeTreeInfo:__init()
+self.msg_type=8083
+self.name=""
+self.vanish_time=0
+self.watering_times=0
+end
+function SCPlantingTreeTreeInfo:Decode()
+self.name=MsgAdapter.ReadStrN(32)
+self.vanish_time=MsgAdapter.ReadUInt()
+self.watering_times=MsgAdapter.ReadInt()
+end
+SCPlantingTreeMiniMapInfo=SCPlantingTreeMiniMapInfo or BaseClass(BaseProtocolStruct)
+function SCPlantingTreeMiniMapInfo:__init()
+self.msg_type=8084
+self.tree_info_list={}
+end
+function SCPlantingTreeMiniMapInfo:Decode()
+local count=MsgAdapter.ReadInt()
+for i=1,count do
+local temp={}
+temp.obj_id=MsgAdapter.ReadInt()
+temp.pos_x=MsgAdapter.ReadShort()
+temp.pos_y=MsgAdapter.ReadShort()
+self.tree_info_list[i]=temp
+end
+end
+SCRAChongzhiRankTwoInfo=SCRAChongzhiRankTwoInfo or BaseClass(BaseProtocolStruct)
+function SCRAChongzhiRankTwoInfo:__init()
+self.msg_type=8085
+self.chongzhi_num=0
+end
+function SCRAChongzhiRankTwoInfo:Decode()
+self.chongzhi_num=MsgAdapter.ReadUInt()
+end
+SCRAConsumeGoldRankTwoInfo=SCRAConsumeGoldRankTwoInfo or BaseClass(BaseProtocolStruct)
+function SCRAConsumeGoldRankTwoInfo:__init()
+self.msg_type=8086
+self.consume_gold_num=0
+end
+function SCRAConsumeGoldRankTwoInfo:Decode()
+self.consume_gold_num=MsgAdapter.ReadUInt()
+end
+SCRALoginActiveGiftInfo=SCRALoginActiveGiftInfo or BaseClass(BaseProtocolStruct)
+function SCRALoginActiveGiftInfo:__init()
+self.msg_type=8087
+end
+function SCRALoginActiveGiftInfo:Decode()
+self.is_today_login=MsgAdapter.ReadShort()
+self.total_login_days=MsgAdapter.ReadShort()
+self.login_fetch_flag=MsgAdapter.ReadUInt()
+self.vip_fetch_flag=MsgAdapter.ReadUInt()
+self.total_login_fetch_flag=MsgAdapter.ReadUInt()
+end
+SCRACrazyGiftInfo=SCRACrazyGiftInfo or BaseClass(BaseProtocolStruct)
+function SCRACrazyGiftInfo:__init()
+self.msg_type=8088
+self.buy_times_list={}
+end
+function SCRACrazyGiftInfo:Decode()
+self.buy_times_list={}
+for i=1,GameEnum.RA_CRAZY_GIFT_GIFT_TYPE_MAX do
+self.buy_times_list[i]={}
+for j=1,GameEnum.RA_CRAZY_GIFT_CFG_COUNT_MAX do
+self.buy_times_list[i][j]=MsgAdapter.ReadShort()
+end
+end
+end

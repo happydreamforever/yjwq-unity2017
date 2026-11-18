@@ -1,0 +1,21 @@
+OtherData=OtherData or BaseClass()
+function OtherData:__init()
+if OtherData.Instance then
+print_error("[OtherData] Attempt to create singleton twice!")
+return
+end
+OtherData.Instance=self
+self.forbid_change_avatar_state=false
+local cfg=ConfigManager.Instance:GetAutoConfig("other_config_auto")
+self.other_client_cfg=ListToMap(cfg.client_config,"plat_name")
+self.other_cfg=cfg.other[1]
+end
+function OtherData:__delete()
+OtherData.Instance=nil
+end
+function OtherData:SetForbidChangeAvatarState(state)
+self.forbid_change_avatar_state=state
+end
+function OtherData:CanChangePortrait()
+return not self.forbid_change_avatar_state
+end

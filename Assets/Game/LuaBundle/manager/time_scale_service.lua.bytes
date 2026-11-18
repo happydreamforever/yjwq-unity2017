@@ -1,0 +1,26 @@
+TimeScaleService=TimeScaleService or BaseClass()
+function TimeScaleService:__init()
+if TimeScaleService.Instance~=nil then
+print_error("TimeScaleService to create singleton twice!")
+end
+TimeScaleService.Instance=self
+end
+function TimeScaleService:__delete()
+TimeScaleService.Instance=nil
+end
+function TimeScaleService:SetTimeScale(time_scale,duration,complete_call_back,ease)
+if complete_call_back then
+complete_call_back()
+end
+end
+function TimeScaleService:StopTimeScale()
+TimeScaleManager.Instance:StopTimeScale()
+end
+function TimeScaleService:GetTimeScale()
+return TimeScaleManager.Instance.TimeScale
+end
+function TimeScaleService.StartTimeScale(call_back,time_scale,duration,ease)
+if call_back then
+call_back()
+end
+end

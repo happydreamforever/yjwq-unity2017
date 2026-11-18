@@ -1,0 +1,36 @@
+require("game/funfuben/eqxpresion_fu_ben_data")
+require("game/funfuben/fun_open_victory_view")
+require("game/funfuben/mount_fu_ben_view")
+require("game/funfuben/wing_fu_ben_view")
+require("game/funfuben/jingling_fu_ben_view")
+ExpresionFuBenCtrl=ExpresionFuBenCtrl or BaseClass(BaseController)
+function ExpresionFuBenCtrl:__init()
+if ExpresionFuBenCtrl.Instance~=nil then
+print_error("[ExpresionFuBenCtrl] Attemp to create a singleton twice !")
+return
+end
+ExpresionFuBenCtrl.Instance=self
+self.expresion_fu_ben_data=ExpresionFuBenData.New()
+self:RegisterAllProtocols()
+end
+function ExpresionFuBenCtrl:__delete()
+self.expresion_fu_ben_data:DeleteMe()
+ExpresionFuBenCtrl.Instance=nil
+end
+function ExpresionFuBenCtrl:RegisterAllProtocols()
+end
+function ExpresionFuBenCtrl:GetFunOpenMountInfo(protocol)
+self.expresion_fu_ben_data:SetMountFuBenInfo(protocol)
+end
+function ExpresionFuBenCtrl:GetWingFuBenInfo(protocol)
+self.expresion_fu_ben_data:SetWingFuBenInfo(protocol)
+end
+function ExpresionFuBenCtrl:GetJingLingFuBenInfo(protocol)
+self.expresion_fu_ben_data:SetJingLingFuBenInfo(protocol)
+end
+function ExpresionFuBenCtrl:CloseFuBenView()
+end
+function ExpresionFuBenCtrl:GetFBSceneLogicInfoReq(protocol)
+end
+function ExpresionFuBenCtrl:SceneLoadComplete(scene_id)
+end

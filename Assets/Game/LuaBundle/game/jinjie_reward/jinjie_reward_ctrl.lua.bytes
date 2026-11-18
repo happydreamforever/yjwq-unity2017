@@ -1,0 +1,102 @@
+require("game/jinjie_reward/jinjie_reward_data")
+require("game/jinjie_reward/jinjie_reward_view")
+JinJieRewardCtrl=JinJieRewardCtrl or BaseClass(BaseController)
+function JinJieRewardCtrl:__init()
+if JinJieRewardCtrl.Instance~=nil then
+ErrorLog("[JinJieRewardCtrl] attempt to create singleton twice!")
+return
+end
+JinJieRewardCtrl.Instance=self
+self.data=JinJieRewardData.New()
+self.view=JinJieRewardView.New(ViewName.JinJieRewardView)
+self:RegisterAllProtocols()
+end
+function JinJieRewardCtrl:__delete()
+JinJieRewardCtrl.Instance=nil
+if self.view~=nil then
+self.view:DeleteMe()
+self.view=nil
+end
+if self.data~=nil then
+self.data:DeleteMe()
+self.data=nil
+end
+end
+function JinJieRewardCtrl:RegisterAllProtocols()
+self:RegisterProtocol(CSJinjiesysRewardOpera)
+self:RegisterProtocol(SCJinjiesysRewardTimestamp,"OnSCJinjiesysRewardTimestamp")
+self:RegisterProtocol(SCJinjiesysRewardInfo,"OnSCJinjiesysRewardInfo")
+end
+function JinJieRewardCtrl:OnSCJinjiesysRewardInfo(protocol)
+self.data:SetRewardInfo(protocol)
+self:FlushSystemView()
+self:FlushJinJieAwardView()
+end
+function JinJieRewardCtrl:OnSCJinjiesysRewardTimestamp(protocol)
+self.data:SetEndTimeInfo(protocol)
+end
+function JinJieRewardCtrl:SendJinJieRewardOpera(operate,param1,param2,param3)
+local send_protocol=ProtocolPool.Instance:GetProtocol(CSJinjiesysRewardOpera)
+send_protocol.operate=operate
+send_protocol.param1=param1 or 0
+send_protocol.param2=param2 or 0
+send_protocol.param3=param3 or 0
+send_protocol:EncodeAndSend()
+end
+function JinJieRewardCtrl:SendHuanHuaUseOrCancle(system_type,image_id)
+if nil==system_type or nil==image_id then
+return
+end
+local use_image_id=image_id
+if system_type==JINJIE_TYPE.JINJIE_TYPE_MOUNT then
+local index=MultiMountData.Instance:GetCurUseMountId()
+local role_vo=GameVoManager.Instance:GetMainRoleVo()
+if index~=0 then
+MultiMountCtrl.Instance:SendMultiModuleReq(MULTI_MOUNT_REQ_TYPE.MULTI_MOUNT_REQ_TYPE_SELECT_MOUNT,index)
+if role_vo.multi_mount_res_id>0 then
+MultiMountCtrl.Instance:SendMultiModuleReq(MULTI_MOUNT_REQ_TYPE.MULTI_MOUNT_REQ_TYPE_UNRIDE)
+end
+end
+MountCtrl.Instance:SendUseMountImage(use_image_id)
+local info=MountData.Instance:GetMountInfo()
+if info.mount_flag==0 then
+MountCtrl.Instance:SendGoonMountReq(1)
+end
+elseif system_type==JINJIE_TYPE.JINJIE_TYPE_WING then
+WingCtrl.Instance:SendUseWingImage(use_image_id)
+elseif system_type==JINJIE_TYPE.JINJIE_TYPE_SHENGONG then
+ShengongCtrl.Instance:SendUseShengongImage(use_image_id)
+elseif system_type==JINJIE_TYPE.JINJIE_TYPE_SHENYI then
+ShenyiCtrl.Instance:SendUseShenyiImage(use_image_id)
+elseif system_type==JINJIE_TYPE.JINJIE_TYPE_HALO then
+HaloCtrl.Instance:SendUseHaloImage(use_image_id)
+elseif system_type==JINJIE_TYPE.JINJIE_TYPE_FOOTPRINT then
+FootCtrl.Instance:SendUseFootImage(use_image_id)
+elseif system_type==JINJIE_TYPE.JINJIE_TYPE_FIGHT_MOUNT then
+FightMountCtrl.Instance:SendUseFightMountImage(use_image_id)
+end
+end
+function JinJieRewardCtrl:OpenJinJieAwardView(system_type)
+if self.view and not self.view:IsOpen()and system_type then
+self.view:SetData(system_type)
+end
+end
+function JinJieRewardCtrl:FlushSystemView()
+local system_type=JinJieRewardData.Instance:GetCurSystemType()
+if system_type==-1 then
+return
+end
+local flush_str=Language.JinJieReward.FlushSystemType[system_type]
+if nil==flush_str then
+return
+end
+AdvanceCtrl.Instance:FlushView(flush_str)
+if system_type==JINJIE_TYPE.JINJIE_TYPE_SHENGONG or system_type==JINJIE_TYPE.JINJIE_TYPE_SHENYI then
+GoddessCtrl.Instance:FlushView(flush_str)
+end
+end
+function JinJieRewardCtrl:FlushJinJieAwardView()
+if self.view and self.view:IsOpen()then
+self.view:Flush()
+end
+end

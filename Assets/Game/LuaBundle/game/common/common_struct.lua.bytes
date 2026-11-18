@@ -1,0 +1,171 @@
+CommonStruct=CommonStruct or{}
+function CommonStruct.AttributeNoUnderline()
+return{
+maxhp=0,
+gongji=0,
+fangyu=0,
+mingzhong=0,
+shanbi=0,
+baoji=0,
+jianren=0,
+movespeed=0,
+per_jingzhun=0,
+per_baoji=0,
+per_pofang=0,
+per_mianshang=0,
+goddess_gongji=0,
+constant_zengshang=0,
+constant_mianshang=0,
+huixinyiji=0,
+huixinyiji_hurt=0,
+}
+end
+function CommonStruct.AttributeName()
+return{
+"maxhp",
+"gongji",
+"fangyu",
+"mingzhong",
+"shanbi",
+"baoji",
+"jianren",
+"movespeed",
+"per_jingzhun",
+"per_baoji",
+"per_pofang",
+"per_mianshang",
+"goddess_gongji",
+"constant_zengshang",
+"constant_mianshang",
+"huixinyiji",
+"huixinyiji_hurt",
+}
+end
+function CommonStruct.Attribute()
+return{
+max_hp=0,
+gong_ji=0,
+fang_yu=0,
+ming_zhong=0,
+shan_bi=0,
+bao_ji=0,
+jian_ren=0,
+move_speed=0,
+per_jingzhun=0,
+per_baoji=0,
+per_pofang=0,
+per_mianshang=0,
+goddess_gongji=0,
+constant_zengshang=0,
+constant_mianshang=0,
+huixinyiji=0,
+huixinyiji_hurt=0,
+}
+end
+function CommonStruct.AdvanceAttribute()
+return{
+mount_attr=0,
+wing_attr=0,
+halo_attr=0,
+shengong_attr=0,
+shenyi_attr=0,
+}
+end
+function CommonStruct.AdvanceAddbute()
+return{
+mount_add=0,
+wing_add=0,
+halo_add=0,
+shengong_add=0,
+shenyi_add=0,
+footprint_add=0,
+fightmount_add=0,
+}
+end
+function CommonStruct.ItemParamData()
+return{
+quality=0,
+strengthen_level=0,
+shen_level=0,
+fuling_level=0,
+star_level=0,
+has_lucky=0,
+fumo_id=0,
+xianpin_type_list={},
+eternity_level=0,
+lianhun_level=0,
+}
+end
+function CommonStruct.ItemDataWrapper()
+return{
+item_id=0,
+num=0,
+is_bind=0,
+has_param=0,
+invalid_time=0,
+gold_price=0,
+index=0,
+param=CommonStruct.ItemParamData()
+}
+end
+function CommonStruct.CoinDataWrapper(num)
+num=num or 0
+local vo=CommonStruct.ItemDataWrapper()
+vo.item_id=COMMON_CONSTS.VIRTUAL_ITEM_BIND_COIN
+vo.num=num
+return vo
+end
+function CommonStruct.BindGoldDataWrapper(num)
+num=num or 0
+local vo=CommonStruct.ItemDataWrapper()
+vo.item_id=COMMON_CONSTS.VIRTUAL_ITEM_BINDGOL
+vo.num=num
+return vo
+end
+function CommonStruct.ExpDataWrapper(num)
+num=num or 0
+local vo=CommonStruct.ItemDataWrapper()
+vo.item_id=COMMON_CONSTS.VIRTUAL_ITEM_EXP
+vo.num=num
+return vo
+end
+function CommonStruct.NvWaShiDataWrapper(num)
+num=num or 0
+local vo=CommonStruct.ItemDataWrapper()
+vo.item_id=COMMON_CONSTS.VIRTUAL_ITEM_NVWASHI
+vo.num=num
+return vo
+end
+function CommonStruct.XianHunDataWrapper(num)
+num=num or 0
+local vo=CommonStruct.ItemDataWrapper()
+vo.item_id=COMMON_CONSTS.VIRTUAL_ITEM_XIANHUN
+vo.num=num
+return vo
+end
+function CommonStruct.YuanLiDataWrapper(num)
+num=num or 0
+local vo=CommonStruct.ItemDataWrapper()
+vo.item_id=COMMON_CONSTS.VIRTUAL_ITEM_YUANLI
+vo.num=num
+return vo
+end
+function CommonStruct.PortraitInfo()
+return{
+role_id=0,
+prof=0,
+sex=0,
+avatar_key_big=0,
+avatar_key_small=0,
+}
+end
+function CommonStruct.TimeLimitTitleInfo()
+return{
+item_id=0,
+cost=0,
+left_time=0,
+can_fetch=false,
+from_panel="",
+call_back=nil,
+}
+end

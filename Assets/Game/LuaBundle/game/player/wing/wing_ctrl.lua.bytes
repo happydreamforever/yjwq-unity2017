@@ -1,0 +1,90 @@
+require("game/player/wing/wing_data")
+WingCtrl=WingCtrl or BaseClass(BaseController)
+function WingCtrl:__init()
+if WingCtrl.Instance then
+print_error("[WingCtrl] Attemp to create a singleton twice !")
+return
+end
+WingCtrl.Instance=self
+self.data=WingData.New()
+self:RegisterAllProtocols()
+self:RegisterAllEvents()
+end
+function WingCtrl:__delete()
+WingCtrl.Instance=nil
+self.data:DeleteMe()
+self.data=nil
+end
+function WingCtrl:RegisterAllProtocols()
+self:RegisterProtocol(SCWingInfo,"OnSwingInfo")
+self:RegisterProtocol(SCWingGrowExpType,"OnWingGrowExpType")
+self:RegisterProtocol(CSWingUseImage)
+self:RegisterProtocol(CSWingPromoteJinghua)
+self:RegisterProtocol(CSWingSpecialUpgrade)
+end
+function WingCtrl:RegisterAllEvents()
+end
+function WingCtrl:OnSwingInfo(protocol)
+local old_jinhua=self.data:GetJinHua()
+local old_grade=self.data:GetFaZhenData().grade or 0
+self.data:SetSelectImageId(protocol.select_jinhua_img)
+self.data:SetJinHua(protocol.jinhua==0 and 1 or protocol.jinhua)
+self.data:SetJinHuaBless(protocol.jinhua_bless)
+self.data:SetSpecialImgFlag(protocol.special_img_flag)
+self.data:SetSelectSpecialImg(protocol.select_special_img)
+self.data:SetShuxingdanInfo(protocol.shuxingdan_list)
+self.data:SetSpecialImgGradeList(protocol.special_img_grade_list)
+self.data:SetWingFuMoLevelList(protocol.fumo_level_list)
+local fazhen_data={grade=protocol.grade,use_grade=protocol.use_grade,grade_bless_val=protocol.grade_bless_val}
+self.data:SetFaZhenData(fazhen_data)
+end
+function WingCtrl:OnWingGrowExpType(protocol)
+if not PlayerCtrl.Instance:GetRoleView():IsOpen()then
+return
+end
+PlayerCtrl.Instance:GetRoleView():FloatingText(protocol.increase_point)
+end
+function WingCtrl:SendUseImageReq(image_id,is_spec)
+local send_protocol=ProtocolPool.Instance:GetProtocol(CSWingUseImage)
+send_protocol.wing_jinhua=image_id
+send_protocol.is_special_img=is_spec or 0
+send_protocol:EncodeAndSend()
+end
+function WingCtrl:SendUppEvolHaReq(auto_buy)
+local send_protocol=ProtocolPool.Instance:GetProtocol(CSWingPromoteJinghua)
+send_protocol.is_auto_buy=auto_buy
+if auto_buy==1 then
+local level=self.data:GetJinHua()
+local config=ConfigManager.Instance:GetAutoConfig("wing_auto").jinhua[level]
+if nil~=config then
+send_protocol.repeat_times=config.pack_num
+else
+send_protocol.repeat_times=1
+end
+else
+send_protocol.repeat_times=1
+end
+send_protocol:EncodeAndSend()
+end
+function WingCtrl:OnUppEvolOptResult(result)
+print_log("........................................羽翼进阶结果")
+if 0==result then
+if PlayerCtrl.Instance:GetRoleView().is_auto_upgrade then
+PlayerCtrl.Instance:GetRoleView().is_auto_upgrade=false
+PlayerCtrl.Instance:GetRoleView():WingJinJieSetEvolButtonEnabled(true)
+end
+elseif 1==result then
+PlayerCtrl.Instance:GetRoleView():AutoUpGradeOnce()
+end
+end
+function WingCtrl:SendWingSpecialUpgrade(img_id)
+local send_protocol=ProtocolPool.Instance:GetProtocol(CSWingSpecialUpgrade)
+send_protocol.img_id=img_id
+send_protocol:EncodeAndSend()
+end
+function WingCtrl:SendWingFuMo(type,is_auto_buy)
+local send_protocol=ProtocolPool.Instance:GetProtocol(CSWingFumoUplevel)
+send_protocol.type=type
+send_protocol.is_auto_buy=is_auto_buy
+send_protocol:EncodeAndSend()
+end

@@ -1,0 +1,128 @@
+ActiveFamFightView=ActiveFamFightView or BaseClass(BaseView)
+function ActiveFamFightView:__init()
+self.ui_config={"uis/views/bossview_prefab","ActiveFamFightView"}
+self.active_close=false
+self.fight_info_view=true
+self.view_layer=UiLayer.MainUILow
+self.is_safe_area_adapter=true
+end
+function ActiveFamFightView:__delete()
+end
+function ActiveFamFightView:LoadCallBack()
+self.rank=self:FindVariable("rank")
+self.name=self:FindVariable("name")
+self.hurt=self:FindVariable("hurt")
+self.show_panel=self:FindVariable("ShowPanel")
+self.time=self:FindVariable("time")
+self.rank_data_list={}
+self.rank_item_list={}
+self.list_view=self:FindObj("ListView")
+local list_delegate=self.list_view.list_simple_delegate
+list_delegate.NumberOfCellsDel=BindTool.Bind(self.GetNumberOfCells,self)
+list_delegate.CellRefreshDel=BindTool.Bind(self.RefreshCell,self)
+self.menu_toggle_event=GlobalEventSystem:Bind(MainUIEventType.SHOW_OR_HIDE_OTHER_BUTTON,BindTool.Bind(self.PortraitToggleChange,self))
+end
+function ActiveFamFightView:ReleaseCallBack()
+if self.menu_toggle_event then
+GlobalEventSystem:UnBind(self.menu_toggle_event)
+end
+for k,v in pairs(self.rank_item_list)do
+v:DeleteMe()
+end
+self.rank_item_list={}
+self.list_view=nil
+self.rank=nil
+self.name=nil
+self.hurt=nil
+self.show_panel=nil
+self.time=nil
+end
+function ActiveFamFightView:OpenCallBack()
+end
+function ActiveFamFightView:CloseCallBack()
+if self.time_coundown then
+GlobalTimerQuest:CancelQuest(self.time_coundown)
+self.time_coundown=nil
+end
+end
+function ActiveFamFightView:GetNumberOfCells()
+return math.max(#self.rank_data_list,5)
+end
+function ActiveFamFightView:RefreshCell(cell,data_index,cell_index)
+local item=self.rank_item_list[cell]
+if nil==item then
+item=ActiveBossRankItem.New(cell.gameObject)
+self.rank_item_list[cell]=item
+end
+item:SetIndex(cell_index+1)
+if self.rank_data_list[cell_index+1]then
+item:SetData(self.rank_data_list[cell_index+1])
+else
+item:SetData({name="--",hurt=0})
+end
+end
+function ActiveFamFightView:OnFlush()
+local info=BossData.Instance:GetActiveBossHurtInfo()
+local my_rank=info.my_rank
+local count=info.rank_count
+if my_rank>count then
+self.rank:SetValue(Language.Common.NoRank)
+else
+self.rank:SetValue(my_rank)
+end
+self.name:SetValue(PlayerData.Instance.role_vo.name)
+self.hurt:SetValue(info.my_hurt)
+self.rank_data_list=info.rank_info_list
+if self.list_view.scroller.isActiveAndEnabled then
+self.list_view.scroller:RefreshActiveCellViews()
+end
+local kick_time=BossData.Instance:GetActiveKickTime()
+local time=kick_time-TimeCtrl.Instance:GetServerTime()
+if time>0 then
+self.time_coundown=GlobalTimerQuest:AddTimesTimer(
+BindTool.Bind(self.OnBossUpdate,self),1,time)
+self:OnBossUpdate()
+end
+end
+function ActiveFamFightView:OnBossUpdate()
+local kick_time=BossData.Instance:GetActiveKickTime()
+local time=math.max(0,kick_time-TimeCtrl.Instance:GetServerTime())
+if time>0 then
+time=math.floor(time)
+self.time:SetValue(string.format(Language.Boss.BabyBossFightViewCountDown,time))
+else
+self:StopTimeQuest()
+end
+end
+function ActiveFamFightView:StopTimeQuest()
+if self.time_coundown then
+GlobalTimerQuest:CancelQuest(self.time_coundown)
+self.time_coundown=nil
+end
+end
+function ActiveFamFightView:PortraitToggleChange(state)
+if state then
+self:Flush()
+end
+self.show_panel:SetValue(state)
+end
+ActiveBossRankItem=ActiveBossRankItem or BaseClass(BaseRender)
+function ActiveBossRankItem:__init()
+self.rank=self:FindVariable("Rank")
+self.name=self:FindVariable("Name")
+self.score=self:FindVariable("Score")
+end
+function ActiveBossRankItem:SetIndex(index)
+self.rank:SetValue(index)
+end
+function ActiveBossRankItem:SetData(data)
+self.data=data
+self:Flush()
+end
+function ActiveBossRankItem:Flush()
+if nil==self.data then
+return
+end
+self.name:SetValue(self.data.name)
+self.score:SetValue(self.data.hurt)
+end

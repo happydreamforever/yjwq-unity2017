@@ -1,0 +1,40 @@
+SlaughterDevilLogic=SlaughterDevilLogic or BaseClass(BaseFbLogic)
+function SlaughterDevilLogic:__init()
+end
+function SlaughterDevilLogic:__delete()
+end
+function SlaughterDevilLogic:Enter(old_scene_type,new_scene_type)
+BaseFbLogic.Enter(self,old_scene_type,new_scene_type)
+ViewManager.Instance:CloseAll()
+ViewManager.Instance:Open(ViewName.SlagughterDevilInfoView)
+MainUICtrl.Instance:SetViewState(false)
+end
+function SlaughterDevilLogic:CanGetMoveObj()
+return true
+end
+function SlaughterDevilLogic:CanShieldMonster()
+return false
+end
+function SlaughterDevilLogic:IsSetAutoGuaji()
+return true
+end
+function SlaughterDevilLogic:Out(old_scene_type,new_scene_type)
+BaseFbLogic.Out(self,old_scene_type,new_scene_type)
+ViewManager.Instance:Close(ViewName.SlagughterDevilInfoView)
+if ViewManager.Instance:IsOpen(ViewName.FBFinishStarView)then
+ViewManager.Instance:Close(ViewName.FBFinishStarView)
+end
+if ViewManager.Instance:IsOpen(ViewName.FBFailFinishView)then
+GlobalEventSystem:Fire(OtherEventType.CLOSE_FUBEN_FAIL_VIEW)
+else
+end
+GuajiCtrl.Instance:StopGuaji()
+if SlaughterDevilData.Instance:GetInfo()then
+ViewManager.Instance:Open(ViewName.LianhunView,TabIndex.fb_slaughter_devil)
+end
+FuBenData.Instance:ClearFBSceneLogicInfo()
+end
+function SlaughterDevilLogic:DelayOut(old_scene_type,new_scene_type)
+BaseFbLogic.DelayOut(self,old_scene_type,new_scene_type)
+MainUICtrl.Instance:SetViewState(true)
+end

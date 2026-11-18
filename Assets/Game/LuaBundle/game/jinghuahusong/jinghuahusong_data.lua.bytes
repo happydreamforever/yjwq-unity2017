@@ -1,0 +1,200 @@
+JingHuaHuSongData=JingHuaHuSongData or BaseClass()
+JingHuaHuSongData.JingHuaType={
+None=-1,
+Big=0,
+Small=1,
+}
+function JingHuaHuSongData:__init()
+if JingHuaHuSongData.Instance~=nil then
+print_error("[JingHuaHuSongData] attempt to create singleton twice!")
+return
+end
+JingHuaHuSongData.Instance=self
+self.cur_commit_times=0
+self.failure_time=0
+self.gather_times=0
+self.cut_out_times=0
+self.cur_jinghua_type=JingHuaHuSongData.JingHuaType.Big
+self.remain_time=0
+self.main_role_jinghua_husong_state=0
+self.big_gather_amount=0
+self.small_gather_amount=0
+self.remind_level=160
+end
+function JingHuaHuSongData:GetCfg()
+if not self.cfg_auto then
+self.cfg_auto=ConfigManager.Instance:GetAutoConfig("jinghuahusong_auto")
+end
+return self.cfg_auto
+end
+function JingHuaHuSongData:GetOtherCfgByType(jinghua_type)
+jinghua_type=jinghua_type or self.cur_jinghua_type
+for k,v in pairs(self:GetCfg().other)do
+if jinghua_type==v.type then
+return v
+end
+end
+return nil
+end
+function JingHuaHuSongData:GetRewardCfgByType(jinghua_type)
+jinghua_type=jinghua_type or self.cur_jinghua_type
+local result_table={}
+for k,v in pairs(self:GetCfg().reward)do
+if jinghua_type==v.type then
+table.insert(result_table,v)
+end
+end
+return result_table
+end
+function JingHuaHuSongData:__delete()
+JingHuaHuSongData.Instance=nil
+end
+function JingHuaHuSongData:SetJingHuaHuSongInfo(protocol)
+self.cur_commit_times=protocol.param1
+self.failure_time=protocol.param2
+self.gather_times=protocol.param3
+self.cut_out_times=protocol.param4
+self.remain_time=protocol.param2-TimeCtrl.Instance:GetServerTime()
+end
+function JingHuaHuSongData:GetRemainTime()
+return self.remain_time or 0
+end
+function JingHuaHuSongData:GetTaskId()
+if TaskData.Instance then
+return TaskData.Instance:GetVirtualLingTask().task_id or 999999
+end
+return 999999
+end
+function JingHuaHuSongData:SetRemainTime(remain_time)
+self.remain_time=remain_time
+end
+function JingHuaHuSongData:GetCurCommitTimes()
+return self.cur_commit_times or 0
+end
+function JingHuaHuSongData:GetGatherTimes()
+return self.gather_times or 0
+end
+function JingHuaHuSongData:GetCutOutTimes()
+return self.cut_out_times or 0
+end
+function JingHuaHuSongData:GetRemindLevel()
+return self.remind_level
+end
+function JingHuaHuSongData:SetMainRoleState(state)
+self.main_role_jinghua_husong_state=state
+end
+function JingHuaHuSongData:GetMainRoleState()
+return self.main_role_jinghua_husong_state
+end
+function JingHuaHuSongData:SetCurJingHuaType(jinghua_type)
+self.cur_jinghua_type=jinghua_type
+end
+function JingHuaHuSongData:GetCurJingHuaType()
+return self.cur_jinghua_type
+end
+function JingHuaHuSongData:GetCommitNpc()
+return self:GetCfg().other[1].commit_npcid
+end
+function JingHuaHuSongData:GetGatherSceneId(jinghua_type)
+jinghua_type=jinghua_type or self.cur_jinghua_type
+return self:GetOtherCfgByType(jinghua_type).gather_scene_id
+end
+function JingHuaHuSongData:GetGatherPosX(jinghua_type)
+return self:GetOtherCfgByType(jinghua_type).gather_pos_x
+end
+function JingHuaHuSongData:GetGatherPosY(jinghua_type)
+return self:GetOtherCfgByType(jinghua_type).gather_pos_y
+end
+function JingHuaHuSongData:GetGatherId(jinghua_type)
+return self:GetOtherCfgByType(jinghua_type).gather_id
+end
+function JingHuaHuSongData:GetGatherDayCount()
+return self:GetCfg().other[1].gather_day_count
+end
+function JingHuaHuSongData:IsOpen()
+local time=TimeCtrl.Instance:GetServerTimeFormat()
+local time_s=TimeCtrl.Instance:GetServerTime()
+local today_s=os.time({day=time.day,month=time.month,year=time.year,hour=0,minute=0,second=0})or 0
+local cur_s=time_s-today_s
+if cur_s>=self:GetCfg().other[1].open_time_s and cur_s<self:GetCfg().other[1].end_time_s then
+return true
+else
+return false
+end
+end
+function JingHuaHuSongData:IsAllCommit()
+if self.gather_times<=0 then
+return true
+else
+return false
+end
+end
+function JingHuaHuSongData:GetRewardItemList()
+local cur_reward=self:GetCurReward()
+if self.main_role_jinghua_husong_state==JH_HUSONG_STATUS.FULL then
+return cur_reward.total_reward_item
+elseif self.main_role_jinghua_husong_state==JH_HUSONG_STATUS.LOST then
+return cur_reward.be_robbed_reward_item
+end
+end
+function JingHuaHuSongData:SetJingHuaGatherAmount(gather_id,amount)
+if self:GetGatherId(JingHuaHuSongData.JingHuaType.Big)==gather_id then
+self.big_gather_amount=amount
+elseif self:GetGatherId(JingHuaHuSongData.JingHuaType.Small)==gather_id then
+self.small_gather_amount=amount
+end
+end
+function JingHuaHuSongData:GetJingHuaGatherAmount(gather_id)
+if gather_id==self:GetGatherId(JingHuaHuSongData.JingHuaType.Big)then
+return self.big_gather_amount or 0
+elseif gather_id==self:GetGatherId(JingHuaHuSongData.JingHuaType.Small)then
+return self.small_gather_amount or 0
+end
+return 0
+end
+function JingHuaHuSongData:GetJingHuaGatherAmountByType(jinghua_type)
+if jinghua_type==JingHuaHuSongData.JingHuaType.Big then
+return self.big_gather_amount or 0
+elseif jinghua_type==JingHuaHuSongData.JingHuaType.Small then
+return self.small_gather_amount or 0
+end
+return 0
+end
+function JingHuaHuSongData:GetRewardPercent()
+local max_reward_num=self:GetCfg().reward[1].total_reward_item[0].num
+local cur_reward=self:GetCurReward(JingHuaHuSongData.JingHuaType.Big)
+local percent=cur_reward.total_reward_item[0].num/max_reward_num*100
+return math.ceil(percent)
+end
+function JingHuaHuSongData:GetCurReward(jinghua_type)
+jinghua_type=jinghua_type or self.cur_jinghua_type
+local reward_cfg=self:GetRewardCfgByType(jinghua_type)
+if not reward_cfg then return end
+for k,v in pairs(reward_cfg)do
+if self.cur_commit_times<v.commit_times then
+return v
+end
+end
+end
+function JingHuaHuSongData:GetNextTime(time)
+if nil==time then
+time=0
+end
+local min=math.floor(time/60)
+local sec=math.floor(time-min*60)
+local next_time=""
+if min<10 then
+min="0"..min
+end
+if sec<10 then
+sec="0"..sec
+end
+next_time=string.format(Language.JingHuaHuSong.NextTime,min,sec)
+return next_time
+end
+function JingHuaHuSongData:IsJingHuaScene(scene_id)
+if scene_id==self:GetGatherSceneId()then
+return true
+end
+return false
+end

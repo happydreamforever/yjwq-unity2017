@@ -1,0 +1,114 @@
+CheckShenGongView=CheckShenGongView or BaseClass(BaseRender)
+function CheckShenGongView:__init(instance)
+self.gongji=self:FindVariable("gongji")
+self.fangyu=self:FindVariable("fangyu")
+self.shengming=self:FindVariable("shengming")
+self.mingzhong=self:FindVariable("mingzhong")
+self.shanbi=self:FindVariable("shanbi")
+self.baoji=self:FindVariable("baoji")
+self.kangbao=self:FindVariable("kangbao")
+self.zengshang=self:FindVariable("zengshang")
+self.mianshang=self:FindVariable("mianshang")
+self.grade=self:FindVariable("step")
+self.zhan_li=self:FindVariable("zhan_li")
+self.show_name=self:FindVariable("show_name")
+self.name_text=self:FindVariable("name_text")
+self.name=self:FindVariable("name")
+self.show_grade=self:FindVariable("show_grade")
+self.quality=self:FindVariable("QualityBG")
+self.display=self:FindObj("display")
+self.model=RoleModel.New("player_check_shengong_panel")
+self.model:SetDisplay(self.display.ui3d_display)
+end
+function CheckShenGongView:__delete()
+self.attr=nil
+if self.model then
+self.model:DeleteMe()
+self.model=nil
+end
+end
+function CheckShenGongView:SetAttr()
+local check_attr=CheckData.Instance:UpdateAttrView()
+if check_attr and check_attr.xiannv_attr then
+self.attr=check_attr
+self:Flush()
+end
+end
+function CheckShenGongView:OnFlush()
+if self.attr then
+self.gongji:SetValue(self.attr.shengong_attr.gong_ji)
+self.fangyu:SetValue(self.attr.shengong_attr.fang_yu)
+self.shengming:SetValue(self.attr.shengong_attr.max_hp)
+self.mingzhong:SetValue(self.attr.shengong_attr.ming_zhong)
+self.shanbi:SetValue(self.attr.shengong_attr.shan_bi)
+self.baoji:SetValue(self.attr.shengong_attr.bao_ji)
+self.kangbao:SetValue(self.attr.shengong_attr.jian_ren)
+self.zengshang:SetValue(self.attr.shengong_attr.per_pofang)
+self.mianshang:SetValue(self.attr.shengong_attr.per_mianshang)
+self.grade:SetValue(CheckData.Instance:GetGradeName(self.attr.shengong_attr.client_grade))
+self.zhan_li:SetValue(self.attr.shengong_attr.capability)
+local grade=self.attr.shengong_attr.client_grade+1
+self.show_name:SetValue(true)
+if ShengongData.Instance:GetShengongGradeCfg(grade)==nil then return end
+local image_id=ShengongData.Instance:GetShengongGradeCfg(grade).image_id
+local color=(grade/3+1)>=5 and 5 or math.floor(grade/3+1)
+local name_str=""
+if self.attr.shengong_attr.used_imageid>=GameEnum.MOUNT_SPECIAL_IMA_ID then
+local cfg_info=ShengongData.Instance:GetSpecialImagesCfg()[self.attr.shengong_attr.used_imageid-GameEnum.MOUNT_SPECIAL_IMA_ID]
+if nil~=cfg_info then
+local item_cfg=ItemData.Instance:GetItemConfig(cfg_info.item_id)
+if nil~=item_cfg then
+local color=ITEM_COLOR[item_cfg.color]or TEXT_COLOR.WHITE
+name_str=ToColorStr(cfg_info.image_name,color)
+end
+end
+elseif ShengongData.Instance:GetShengongImageCfg()[image_id]then
+name_str="<color="..SOUL_NAME_COLOR[color]..">"..ShengongData.Instance:GetShengongImageCfg()[image_id].image_name.."</color>"
+end
+self.name_text:SetValue(name_str)
+self.show_grade:SetValue(true)
+local bundle,asset=nil,nil
+if math.floor(grade/3+1)>=5 then
+bundle,asset=ResPath.GetShengongGradeQualityBG(5)
+else
+bundle,asset=ResPath.GetShengongGradeQualityBG(math.floor(grade/3+1))
+end
+self.quality:SetAsset(bundle,asset)
+self:SetModle()
+end
+end
+function CheckShenGongView:SetModle()
+if self.attr.shengong_attr.used_imageid==0 then
+return
+end
+if self.attr and self.attr.shengong_attr.client_grade+1~=0 then
+local info={}
+local goddess_data=GoddessData.Instance
+info.role_res_id=-1
+local goddess_huanhua_id=self.attr.xiannv_attr.huanhua_id
+if goddess_huanhua_id>0 and goddess_data:GetXianNvHuanHuaCfg(goddess_huanhua_id)then
+info.role_res_id=goddess_data:GetXianNvHuanHuaCfg(goddess_huanhua_id).resid
+else
+local goddess_id=self.attr.xiannv_attr.pos_list[1]
+if goddess_id==-1 then
+goddess_id=0
+end
+info.role_res_id=GoddessData.Instance:GetXianNvCfg(goddess_id).resid
+end
+if self.attr.shengong_attr.used_imageid>=GameEnum.MOUNT_SPECIAL_IMA_ID then
+res_id=ShengongData.Instance:GetSpecialImagesCfg()[self.attr.shengong_attr.used_imageid-GameEnum.MOUNT_SPECIAL_IMA_ID].res_id
+else
+res_id=ShengongData.Instance:GetShengongImageCfg()[self.attr.shengong_attr.used_imageid].res_id
+end
+info.weapon_res_id=res_id
+self.model:SetGoddessModelResInfo(info)
+local bundle,asset=ResPath.GetGoddessModel(info.role_res_id)
+self.model:SetMainAsset(bundle,asset)
+else
+end
+end
+function CheckShenGongView:CancelTheQuest()
+if self.time_quest~=nil then
+GlobalTimerQuest:CancelQuest(self.time_quest)
+end
+end

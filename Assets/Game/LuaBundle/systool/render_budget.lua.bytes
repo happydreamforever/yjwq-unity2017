@@ -1,0 +1,29 @@
+require("systool/priority_queue")
+RenderBudget=RenderBudget or BaseClass()
+function RenderBudget:__init()
+if RenderBudget.Instance then
+print_error("[RenderBudget] Attempt to create singleton twice!")
+return
+end
+self.budget=6000
+self.cur_budget=0
+RenderBudget.Instance=self
+self.payloads=QualityBudget(6000)
+self.render_budget_cfg=ConfigManager.Instance:GetAutoConfig("render_budget_auto")
+end
+function RenderBudget:__delete()
+RenderBudget.Instance=nil
+end
+function RenderBudget:SetBudgetByFps(fps)
+end
+function RenderBudget:SetBudget(value)
+end
+function RenderBudget:AddPayload(obj_type,part,enable,disable)
+end
+function RenderBudget:GetObjPayloadAndPriority(obj_type,part)
+end
+function RenderBudget:RemovePayload(handle)
+end
+function RenderBudget:IsInBudget(fps)
+return true
+end

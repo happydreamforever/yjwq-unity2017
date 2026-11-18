@@ -1,0 +1,16 @@
+require("game/serveractivity/serveractivity_data")
+ServerActivityCtrl=ServerActivityCtrl or BaseClass(BaseController)
+function ServerActivityCtrl:__init()
+if ServerActivityCtrl.Instance then
+print_error("[ServerActivityCtrl]:Attempt to create singleton twice!")
+end
+ServerActivityCtrl.Instance=self
+self.data=ServerActivityData.New()
+end
+function ServerActivityCtrl:__delete()
+if self.data then
+self.data:DeleteMe()
+self.data=nil
+end
+ServerActivityCtrl.Instance=nil
+end

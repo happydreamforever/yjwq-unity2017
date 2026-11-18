@@ -1,0 +1,384 @@
+BaseVo=BaseVo or BaseClass()
+function BaseVo:__init()
+self.obj_id=COMMON_CONSTS.INVALID_OBJID
+self.name=""
+self.pos_x=0
+self.pos_y=0
+end
+function BaseVo:__delete()
+end
+DecorationVo=DecorationVo or BaseClass(BaseVo)
+function DecorationVo:__init()
+self.scene_index=0
+self.decoration_id=0
+end
+DoorVo=DoorVo or BaseClass(BaseVo)
+function DoorVo:__init()
+self.door_id=0
+self.name=""
+self.type=0
+end
+FenceVo=FenceVo or BaseClass(BaseVo)
+function FenceVo:__init()
+self.fence_id=0
+self.name=""
+self.type=0
+self.res_id=0
+end
+JumpPointVo=JumpPointVo or BaseClass(BaseVo)
+function JumpPointVo:__init()
+self.id=0
+self.range=3
+self.target_id=0
+self.jump_type=0
+self.air_craft_id=0
+self.is_show=0
+self.jump_speed=2
+self.jump_act=0
+self.jump_tong_bu=0
+self.offset={x=0,y=0,z=0}
+end
+EffectObjVo=EffectObjVo or BaseClass(BaseVo)
+function EffectObjVo:__init()
+self.product_method=0
+self.product_id=0
+self.birth_time=0
+self.disappear_time=0
+self.param1=0
+self.param2=0
+self.src_pos_x=0
+self.src_pos_y=0
+end
+TriggerObjVo=TriggerObjVo or BaseClass(BaseVo)
+function TriggerObjVo:__init()
+self.obj_id=0
+self.action_type=0
+self.pos_x=0
+self.pos_y=0
+self.param0=0
+self.param1=0
+self.affiliation=0
+self.trigger_name=""
+end
+CityOwnerStatueVo=CityOwnerStatueVo or BaseClass(BaseVo)
+function CityOwnerStatueVo:__init()
+self.obj_id=COMMON_CONSTS.INVALID_OBJID
+self.pos_x=0
+self.pos_y=0
+end
+FallItemVo=FallItemVo or BaseClass(BaseVo)
+function FallItemVo:__init()
+self.item_id=0
+self.owner_role_id=0
+self.coin=0
+self.monster_id=0
+self.item_num=0
+self.drop_time=0
+self.create_time=0
+self.is_buff_falling=0
+self.buff_appearan=0
+end
+GatherVo=GatherVo or BaseClass(BaseVo)
+function GatherVo:__init()
+self.gather_id=0
+self.param=0
+end
+EventVo=EventVo or BaseClass(BaseVo)
+function EventVo:__init()
+self.world_event_id=0
+self.hp=0
+self.max_hp=0
+self.move_speed=0
+self.dir=0
+self.distance=0
+self.buff_mark_low=0
+self.buff_mark_high=0
+end
+MonsterVo=MonsterVo or BaseClass(BaseVo)
+function MonsterVo:__init()
+self.monster_id=0
+self.monster_type=0
+self.hp=0
+self.max_hp=0
+self.move_speed=0
+self.dir=0
+self.distance=0
+self.buff_mark_low=0
+self.buff_mark_high=0
+self.status_type=0
+self.special_param=1
+end
+ShenShiVo=ShenShiVo or BaseClass(BaseVo)
+function ShenShiVo:__init()
+self.has_owner=0
+self.hp=0
+self.max_hp=0
+self.pos_x=0
+self.pos_y=0
+self.obj_id=0
+self.owner_obj_id=0
+self.owner_uid=0
+end
+NpcVo=NpcVo or BaseClass(BaseVo)
+function NpcVo:__init()
+self.npc_id=0
+end
+PetObjVo=PetObjVo or BaseClass(BaseVo)
+function PetObjVo:__init()
+self.pet_id=0
+self.owner_role_id=0
+self.owner_obj_id=-1
+self.pet_name=""
+self.pos_x=0
+self.pos_y=0
+end
+TruckObjVo=TruckObjVo or BaseClass(BaseVo)
+function TruckObjVo:__init()
+self.truck_color=0
+self.owner_role_id=0
+self.owner_obj_id=-1
+end
+MultiMountObjVo=MultiMountObjVo or BaseClass(BaseVo)
+function MultiMountObjVo:__init()
+self.mount_id=0
+self.mount_res_id=0
+self.owner_role_id=0
+self.owner_obj_id=-1
+self.partner_role_id=0
+self.partner_obj_id=-1
+self.dir=0
+self.move_speed=0
+end
+SpriteObjVo=SpriteObjVo or BaseClass(BaseVo)
+function SpriteObjVo:__init()
+self.owner_role_id=0
+self.owner_obj_id=-1
+self.pos_x=0
+self.pos_y=0
+self.name=""
+self.sprite_id=0
+end
+GoddessObjVo=GoddessObjVo or BaseClass(BaseVo)
+function GoddessObjVo:__init()
+self.owner_role_id=0
+self.owner_obj_id=-1
+self.pos_x=0
+self.pos_y=0
+self.name=""
+self.wing_res_id=0
+self.shen_gong_res_id=0
+self.goddess_res_id=-1
+end
+LingChongObjVo=LingChongObjVo or BaseClass(BaseVo)
+function LingChongObjVo:__init()
+self.owner_role_id=0
+self.owner_obj_id=-1
+self.pos_x=0
+self.pos_y=0
+self.name=""
+self.lingchong_used_imageid=0
+self.linggong_used_imageid=0
+self.lingqi_used_imageid=0
+end
+SuperBabyObjVo=SuperBabyObjVo or BaseClass(BaseVo)
+function SuperBabyObjVo:__init()
+self.owner_role_id=0
+self.owner_obj_id=-1
+self.pos_x=0
+self.pos_y=0
+self.name=""
+self.lover_name=""
+self.sup_baby_id=-1
+self.sup_baby_name=""
+end
+BoatObjVo=BoatObjVo or BaseClass(BaseVo)
+function BoatObjVo:__init()
+self.pos_x=0
+self.pos_y=0
+self.name=""
+self.boy_obj_id=0
+self.girl_obj_id=0
+self.action_type=0
+end
+CoupleHaloObjVo=CoupleHaloObjVo or BaseClass(BaseVo)
+function CoupleHaloObjVo:__init()
+self.target_obj_id_1=0
+self.target_obj_id_2=0
+self.halo_type=0
+end
+CityOwnerObjVo=CityOwnerObjVo or BaseClass(BaseVo)
+function CityOwnerObjVo:__init()
+self.obj_id=COMMON_CONSTS.INVALID_OBJID
+self.sex=0
+self.prof=0
+self.appearance=nil
+self.wuqi_color=0
+end
+RoleVo=RoleVo or BaseClass(BaseVo)
+function RoleVo:__init()
+self.role_id=0
+self.dir=0
+self.move_mode_param=0
+self.role_status=0
+self.hp=0
+self.max_hp=0
+self.mp=0
+self.max_mp=0
+self.exp=0
+self.max_exp=0
+self.level=0
+self.name=""
+self.camp=0
+self.prof=0
+self.sex=0
+self.vip_level=0
+self.molong_rank=0
+self.rest_partner_obj_id=0
+self.move_speed=0
+self.distance=0
+self.attack_mode=0
+self.name_color=0
+self.move_mode=0
+self.authority_type=0
+self.husong_color=0
+self.is_change_avatar=0
+self.husong_taskid=0
+self.guild_post=0
+self.mount_appeid=0
+self.appearance=nil
+self.used_sprite_id=-1
+self.user_pet_special_img=-1
+self.use_sprite_imageid=0
+self.used_sprite_quality=0
+self.chengjiu_title_level=0
+self.sprite_name=""
+self.xianjie_level=0
+self.use_xiannv_halo_img=0
+self.pet_id=-1
+self.pet_level=0
+self.pet_grade=0
+self.pet_name=""
+self.guild_id=0
+self.guild_name=""
+self.used_title_list={0,0,0}
+self.use_jingling_titleid=0
+self.buff_mark_low=0
+self.buff_mark_high=0
+self.special_param=0
+self.height=0
+self.special_appearance=0
+self.appearance_param=0
+self.shenbing_flag=0
+self.lover_name=""
+self.lover_uid=0
+self.jilian_type=0
+self.jinghua_husong_status=0
+self.use_xiannv_id=-1
+self.used_sprite_jie=0
+self.xiannv_name=""
+self.bianshen_param=""
+self.bianshen_obj_id=-1
+self.guild_gongxian=0
+self.guild_total_gongxian=0
+self.all_charm=0
+self.day_charm=0
+self.shengwang=0
+self.is_shadow=0
+self.tianxiange_level=0
+self.day_revival_times=0
+self.shadow_type=0
+self.shadow_param=0
+self.halo_type=0
+self.multi_mount_res_id=0
+self.multi_mount_is_owner=0
+self.multi_mount_other_uid=0
+self.multi_mount_huanhua_res_id=0
+self.wuqi_color=0
+self.touxian=0
+self.top_dps_flag=0
+self.upgrade_next_skill=0
+self.upgrade_cur_calc_num=0
+self.total_capability=0
+self.task_appearn=0
+self.task_appearn_param_1=0
+self.combine_server_equip_active_special=0
+self.lingzhu_use_imageid=-1
+end
+MainRoleVo=MainRoleVo or BaseClass(RoleVo)
+function MainRoleVo:__init()
+self.server_id=0
+self.scene_id=0
+self.scene_key=0
+self.last_scene_id=0
+self.energy=0
+self.base_max_hp=0
+self.base_max_mp=0
+self.base_gongji=0
+self.base_fangyu=0
+self.base_mingzhong=0
+self.base_shanbi=0
+self.base_baoji=0
+self.base_jianren=0
+self.base_move_speed=0
+self.base_fujia_shanghai=0
+self.base_dikang_shanghai=0
+self.base_per_jingzhun=0
+self.base_per_baoji=0
+self.base_per_kangbao=0
+self.base_per_pofang=0
+self.base_per_mianshang=0
+self.base_constant_zengshang=0
+self.base_constant_mianshang=0
+self.huixinyiji=0
+self.exp=0
+self.max_exp=0
+self.capability=0
+self.other_capability=0
+self.jump_remain_times=0
+self.jump_last_recover_time=0
+self.buff_mark=0
+self.evil=0
+self.xianhun=0
+self.yuanli=0
+self.nv_wa_shi=0
+self.lingjing=0
+self.chengjiu=0
+self.hunli=0
+self.guanghui=0
+self.is_team_leader=0
+self.nuqi=0
+self.honour=0
+self.cross_honor=0
+self.gong_ji=0
+self.fang_yu=0
+self.ming_zhong=0
+self.shan_bi=0
+self.bao_ji=0
+self.jian_ren=0
+self.avatar_key_big=0
+self.avatar_key_small=0
+self.last_marry_time=0
+self.gongxun=0
+self.create_time=0
+self.last_leave_guild_time=0
+self.plat_type=0
+self.gold=0
+self.bind_gold=0
+self.coin=0
+self.bind_coin=0
+self.wuqi_color=0
+self.main_role_id_t={}
+self.gather_obj_id=0x10000
+end
+MapMoveVo=MapMoveVo or BaseClass(BaseVo)
+function __init()
+self.obj_id=0
+self.obj_type=0
+self.type_special_id=0
+self.dir=0
+self.distance=0
+self.pos_x=0
+self.pos_y=0
+self.move_speed=0
+self.monster_key=0
+end

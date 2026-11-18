@@ -1,0 +1,94 @@
+SysMsgCtrl=SysMsgCtrl or BaseClass(BaseController)
+GUNDONGYOUXIAN={
+ACTIVITY_TYPE=0,
+SYSTEM_TYPE=1000,
+HEARSAY_TYPE=2000,
+CFG_TYPE=3000,
+TRUNCATION=5,
+}
+function SysMsgCtrl:__init()
+if SysMsgCtrl.Instance then
+print_error("[SysMsgCtrl] Attempt to create singleton twice!")
+return
+end
+SysMsgCtrl.Instance=self
+self:registerAllProtocols()
+end
+function SysMsgCtrl:__delete()
+SysMsgCtrl.Instance=nil
+end
+function SysMsgCtrl:registerAllProtocols()
+self:RegisterProtocol(SCGMCommand,"OnGMCommand")
+self:RegisterProtocol(SCNoticeNumAck,"OnNoticeNumAck")
+self:RegisterProtocol(SCQTEInfo,"OnQTEInfo")
+end
+function SysMsgCtrl:RegisterErrNumCallback(err_num,callback_func)
+end
+function SysMsgCtrl:OnGMCommand(protocol)
+print_log("OnGMCommand # type:"..protocol.type.."  result:"..protocol.result)
+end
+function SysMsgCtrl.SendGmCommand(cmd_type,command)
+local protocol=ProtocolPool.Instance:GetProtocol(CSGMCommand)
+protocol.cmd_type=cmd_type
+protocol.command=command
+protocol:EncodeAndSend()
+end
+function SysMsgCtrl:OnNoticeNumAck(protocol)
+local item_id=self:GetErrorTipItemId(protocol.result)
+if item_id~=0 then
+GlobalEventSystem:Fire(KnapsackEventType.KNAPSACK_LECK_ITEM,item_id)
+return
+end
+if protocol.result==FIX_ERROR_CODE.EN_GOLD_NOT_ENOUGH then
+TipsCtrl.Instance:ShowLackDiamondView()
+return
+end
+local str=ErrorInfo[protocol.result]
+if nil==str then
+str=tostring(protocol.result)
+end
+local scene_type=Scene.Instance:GetSceneType()
+local gather_type=GuildData.Instance:GetMoneyTreeGatherState()or 0
+if scene_type==SceneType.GuildStation and GuildData.Instance:GetMoneyTreeState()and protocol.result==11825 and gather_type==0 then
+GuildCtrl.Instance:MoveToTreeState(true)
+end
+self:ErrorRemind(str)
+print_log("-----------系统提示：",str,protocol.result)
+end
+function SysMsgCtrl:GetErrorTipItemId(code)
+local item_id=0
+if code==FIX_ERROR_CODE.EN_COIN_NOT_ENOUGH then
+item_id=COMMON_CONSTS.VIRTUAL_ITEM_COIN
+elseif code==FIX_ERROR_CODE.EN_ROLE_ZHENQI_NOT_ENOUGH then
+item_id=COMMON_CONSTS.VIRTUAL_ITEM_XIANHUN
+elseif code==FIX_ERROR_CODE.EN_BIND_GOLD_NOT_ENOUGH then
+item_id=COMMON_CONSTS.VIRTUAL_ITEM_BINDGOL
+elseif code==FIX_ERROR_CODE.EN_CONVERTSHOP_BATTLE_FIELD_HONOR_LESS then
+item_id=COMMON_CONSTS.VIRTUAL_ITEM_HORNOR
+elseif code==FIX_ERROR_CODE.EN_SHENGWANG_SHENGWANG_NOT_ENOUGH then
+item_id=COMMON_CONSTS.VIRTUAL_ITEM_SHENGWANG
+end
+return item_id
+end
+function SysMsgCtrl:FloatingText(parent,str,x,y)
+end
+function SysMsgCtrl:FloatingLabel(str)
+end
+function SysMsgCtrl:ErrorRemind(str,speed)
+TipsCtrl.Instance:ShowSystemMsg(str,speed)
+end
+function SysMsgCtrl:RollingEffect(str,priority,msg_type)
+TipsCtrl.Instance:ShowSystemNotice(str)
+end
+function SysMsgCtrl:OnQTEInfo(protocol)
+if protocol then
+self.qte_view:Open()
+self.qte_view:SetQteData(protocol)
+end
+end
+function SysMsgCtrl.SendQTEReq(qte_type,qte_result)
+local protocol=ProtocolPool.Instance:GetProtocol(CSQTEReq)
+protocol.qte_type=qte_type
+protocol.qte_result=qte_result
+protocol:EncodeAndSend()
+end

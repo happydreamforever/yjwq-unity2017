@@ -1,0 +1,87 @@
+VipPowerId=
+{
+scene_fly=0,
+key_dialy_task=1,
+husong_buy_times=2,
+vip_level_reward=3,
+qianghua_suc=4,
+vip_revive=9,
+four_outline_exp=12,
+exp_fb_buy_times=13,
+coin_fb_buy_times=14,
+jingling_catch=16,
+daoju_fb_buy_times=17,
+clean_merdian_cd=18,
+lingyu_fb_buy_times=19,
+lingyu_fb_free_times=20,
+tili=1,
+yao_money=2,
+yao_jingyuan=3,
+yao_xianhun=4,
+exp_fbsd_free_times=6,
+buy_enter_suoyaota=7,
+buy_enter_yaoshouplaza=8,
+auto_dialy_task=10,
+buy_act_reward=12,
+key_answer=13,
+xunbao_150_times=14,
+weapon_fb_buy_times=15,
+weapon_fbsd_free_auto_times=16,
+tower_fb_buy_times=17,
+tower_fbsd_free_auto_times=18,
+quality_fb_buy_times=19,
+quality_fbsd_free_auto_times=20,
+shop_discount=21,
+act_qibing=22,
+xianmeng_jiuhui_cd=24,
+peri_leido=25,
+clean_qifu_cd=26,
+tower_defend_buy_count=27,
+auto_shengwu_chou=28,
+auto_shengwu_ten=29,
+push_common_buy_times=31,
+push_special_buy_times=32,
+}
+VipPower=VipPower or BaseClass()
+function VipPower:__init()
+if VipPower.Instance~=nil then
+print_error("[VipPower] Attemp to create a singleton twice !")
+end
+VipPower.Instance=self
+end
+function VipPower:__delete()
+VipPower.Instance=nil
+end
+function VipPower:GetPowerCfg(power_id)
+local vip_power_cfg_list=ConfigManager.Instance:GetAutoConfig("vip_auto").level
+return vip_power_cfg_list[power_id]
+end
+function VipPower:GetParam(power_id)
+local vip_cfg=self:GetPowerCfg(power_id)
+if vip_cfg==nil then
+return 0
+end
+local vip_level=PlayerData.Instance.role_vo.vip_level
+local power_value=vip_cfg["param_"..vip_level]or 0
+return power_value
+end
+function VipPower:GetMinVipLevelLimit(power_id,param)
+local vip_cfg=self:GetPowerCfg(power_id)
+if vip_cfg==nil then
+return 0
+end
+param=param or 1
+local vip_level=PlayerData.Instance.role_vo.vip_level
+local vip_power_cfg_list=ConfigManager.Instance:GetAutoConfig("vip_auto").level
+for k,v in pairs(vip_power_cfg_list)do
+if v.auth_type==power_id then
+for i=0,15 do
+local vip_param=v["param_"..i]or 0
+if vip_param>=param then
+return i,vip_param
+end
+end
+end
+end
+return-1,param
+end

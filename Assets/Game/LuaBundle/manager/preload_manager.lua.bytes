@@ -1,0 +1,103 @@
+PreloadManager=PreloadManager or BaseClass()
+function PreloadManager:__init()
+if PreloadManager.Instance~=nil then
+print_error("PreloadManager to create singleton twice!")
+end
+PreloadManager.Instance=self
+self.complete=false
+self.loadcfg={
+{"uis/views/miscpreload_prefab","FollowUi"},
+{"uis/views/miscpreload_prefab","SceneObjName"},
+{"uis/views/miscpreload_prefab","MonsterHP"},
+{"uis/views/miscpreload_prefab","RoleHP"},
+{"uis/views/miscpreload_prefab","RichButton"},
+{"uis/views/miscpreload_prefab","RichButton2"},
+{"uis/views/miscpreload_prefab","RichButtonNotTarget"},
+{"uis/views/miscpreload_prefab","RichButtonNotTarget2"},
+{"uis/views/miscpreload_prefab","RichImage"},
+{"uis/views/miscpreload_prefab","RichImage_Small"},
+{"uis/views/miscpreload_prefab","BigfaceSlot"},
+{"uis/views/miscpreload_prefab","BigfaceSlotSmall"},
+{"uis/views/miscpreload_prefab","NormalfaceSlot"},
+{"uis/views/miscpreload_prefab","NormalfaceSlotSmall"},
+{"uis/views/miscpreload_prefab","VioceButtonLeft"},
+{"uis/views/miscpreload_prefab","VioceButtonRight"},
+{"uis/views/miscpreload_prefab","LeisureBubble"},
+{"uis/views/miscpreload_prefab","BubbleSlotRight"},
+{"uis/views/miscpreload_prefab","BubbleSlotLeft"},
+{"uis/views/miscpreload_prefab","GuildMazeBubbleSlotLeft"},
+{"uis/views/miscpreload_prefab","GuildMazeBubbleSlotRight"},
+{"uis/views/miscpreload_prefab","ContentLeft"},
+{"uis/views/miscpreload_prefab","ContentRight"},
+{"uis/views/miscpreload_prefab","GuildMazeContentLeft"},
+{"uis/views/miscpreload_prefab","GuildMazeContentRight"},
+{"uis/views/miscpreload_prefab","ItemCell"},
+{"uis/views/miscpreload_prefab","PieceItem"},
+{"uis/views/miscpreload_prefab","ChatCell"},
+{"uis/views/miscpreload_prefab","PaintingEffect"},
+{"uis/views/miscpreload_prefab","TianshenhutiEquip"},
+}
+self.load_index=0
+self.complete_index=0
+self.loaded_list={}
+self.loaded_callback=nil
+end
+function PreloadManager:__delete()
+if self.main_open_event then
+GlobalEventSystem:UnBind(self.main_open_event)
+self.main_open_event=nil
+end
+PreloadManager.Instance=nil
+self.loaded_callback=nil
+end
+function PreloadManager:GetLoadListCfg()
+return self.loadcfg
+end
+function PreloadManager:SetLoadList(loaded_list)
+self.loaded_list=loaded_list
+end
+function PreloadManager:Start()
+self.complete=false
+self.total_count=#self.loadcfg
+PushCtrl(self)
+end
+function PreloadManager:WaitComplete(loaded_callback)
+if self.complete then
+loaded_callback(1)
+else
+self.loaded_callback=loaded_callback
+end
+end
+function PreloadManager:Update()
+if self.load_index<#self.loadcfg then
+for i=1,5 do
+self.load_index=self.load_index+1
+if self.load_index<=#self.loadcfg then
+local cfg=self.loadcfg[self.load_index]
+PrefabPool.Instance:Load(AssetID(cfg[1],cfg[2]),
+BindTool.Bind(self.OnLoadComplete,self,self.load_index),true)
+end
+end
+else
+PopCtrl(self)
+end
+end
+function PreloadManager:OnLoadComplete(load_index,prefab)
+self.complete_index=self.complete_index+1
+local cfg=self.loadcfg[load_index]
+self.loaded_list[cfg[1]]=self.loaded_list[cfg[1]]or{}
+self.loaded_list[cfg[1]][cfg[2]]=prefab
+if nil~=self.loaded_callback then
+self.loaded_callback(self.complete_index/self.total_count)
+end
+if self.complete_index>=self.total_count then
+self.complete=true
+self.loaded_callback=nil
+end
+end
+function PreloadManager:GetPrefab(path,name)
+if nil==self.loaded_list[path]then
+return nil
+end
+return self.loaded_list[path][name]
+end

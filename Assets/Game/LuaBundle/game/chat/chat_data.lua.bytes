@@ -1,0 +1,919 @@
+ChatData=ChatData or BaseClass()
+CHAT_EDIT_MAX=90
+CHAT_POS_MAX=1
+CHAT_ITEM_MAX=3
+CHAT_FACE_MAX=5
+local CacheMsgMaxCount=20
+NO_FILTER_LIST=
+{
+QUESTION_ANSWER="{question_answer}",
+}
+QUICK_CHAT_TYPE={
+NORMAL=1,
+GUILD=2,
+}
+function ChatData:__init()
+if ChatData.Instance then
+print_error("[ChatData]:Attempt to create singleton twice!")
+end
+ChatData.Instance=self
+self.face_tab={}
+self.item_tab={}
+self.point_tab={}
+self.transmit_msg_list={}
+self.msg_id_inc=0
+self.channel_list={}
+self.private_id_inc=0
+self.private_obj_map={}
+self.private_obj_list={}
+self.private_unread_list={}
+self.team_unread_list={}
+self.team_unread_count=0
+self.blacklist={}
+self.headsay_state=false
+self.chat_channel_size_list={}
+self.is_lock=false
+self.is_pop_guild_chat=false
+self.temp_world_list={}
+self.temp_question_list={}
+self.temp_system_list={}
+self.world_voice_state=false
+self.team_voice_state=false
+self.guild_voice_state=false
+self.privite_voice_state=false
+self.normal_chat_list_map={}
+self.normal_chat_list={}
+self.is_jinyan=false
+self.forbid_chat_time_stamp=0
+self.ignore_level_limit=99999999
+self.chat_limit_condition_type=0
+self.chat_open_level={}
+self.vip_level_list={}
+self:Init()
+end
+function ChatData:__delete()
+ChatData.Instance=nil
+end
+function ChatData:Init()
+for k,v in pairs(CHANNEL_TYPE)do
+if v~=CHANNEL_TYPE.PRIVATE then
+self.channel_list[v]=ChatData.CreateChannel()
+end
+self.chat_channel_size_list[v]={}
+end
+end
+function ChatData:ClearChannelMsg()
+for k,v in pairs(CHANNEL_TYPE)do
+if v~=CHANNEL_TYPE.PRIVATE and v~=CHANNEL_TYPE.TEAM then
+self:RemoveMsgToChannel(v)
+self:ClearChannelItemHeight(v)
+end
+end
+end
+function ChatData:GetIsPopChat()
+return self.is_pop_guild_chat
+end
+function ChatData:SetIsPopChat(is_pop)
+self.is_pop_guild_chat=is_pop
+end
+function ChatData:GetMsgId()
+self.msg_id_inc=self.msg_id_inc+1
+return self.msg_id_inc
+end
+function ChatData.CreateChannel()
+return{
+is_pingbi=false,
+cd_end_time=0,
+unread_num=0,
+msg_list={},
+}
+end
+function ChatData.CreateMsgInfo()
+return{
+msg_type=-1,
+msg_id=0,
+from_uid=0,
+username="",
+sex=0,
+camp=0,
+prof=0,
+authority_type=0,
+content_type=0,
+tuhaojin_color=0,
+bigchatface_status=0,
+level=0,
+vip_level=0,
+channel_type=0,
+msg_timestamp=0,
+send_time_str="",
+is_read=0,
+content="",
+}
+end
+function ChatData:GetChannel(channel_type)
+return self.channel_list[channel_type]
+end
+function ChatData:GetChannelCdEndTime(channel_type)
+if nil~=self.channel_list[channel_type]then
+return self.channel_list[channel_type].cd_end_time
+end
+return 0
+end
+function ChatData:SetChannelCdEndTime(channel_type)
+if nil~=self.channel_list[channel_type]then
+self.channel_list[channel_type].cd_end_time=Status.NowTime+10
+return self.channel_list[channel_type].cd_end_time
+end
+end
+function ChatData:GetChannelCdIsEnd(channel_type)
+if nil~=self.channel_list[channel_type]then
+return(self.channel_list[channel_type].cd_end_time-Status.NowTime)<=0
+end
+return false
+end
+function ChatData:AddChannelMsg(msg_info)
+msg_info.msg_id=self:GetMsgId()
+local channel_type=msg_info.channel_type
+if channel_type==CHANNEL_TYPE.SPEAKER or channel_type==CHANNEL_TYPE.CROSS then
+channel_type=CHANNEL_TYPE.WORLD
+end
+local channel=self:GetChannel(channel_type)
+if nil~=channel then
+self:InsertMsgToChannel(channel,msg_info)
+end
+if channel_type~=CHANNEL_TYPE.SCENE and channel_type~=CHANNEL_TYPE.GUILD and channel_type~=CHANNEL_TYPE.GUILD_SYSTEM and channel_type~=CHANNEL_TYPE.GUILD_QUESTION then
+self:InsertMsgToChannel(self.channel_list[CHANNEL_TYPE.ALL],msg_info)
+if not NOT_ADD_MAIN_CHANNEL_TYPE[channel_type]and not NOT_ADD_MAIN_SYS_MSG_TYPE[msg_info.msg_type]then
+self:InsertMsgToChannel(self.channel_list[CHANNEL_TYPE.MAINUI],msg_info)
+end
+end
+self.personalize_channel_window_bubble_type=msg_info.personalize_channel_window_bubble_type
+self.personalize_speaker_window_bubble_type=msg_info.personalize_speaker_window_bubble_type
+end
+function ChatData:GetChannelBubbleType()
+return self.personalize_channel_window_bubble_type
+end
+function ChatData:GetSpeakerBubbleType()
+return self.personalize_speaker_window_bubble_type
+end
+function ChatData:RemoveMsgToGuild()
+self:RemoveMsgToChannel(CHANNEL_TYPE.GUILD)
+self:RemoveMsgToChannel(CHANNEL_TYPE.GUILD_QUESTION)
+self:RemoveMsgToChannel(CHANNEL_TYPE.GUILD_SYSTEM)
+end
+function ChatData:RemoveMsgToChannel(channel_type)
+local channel=self:GetChannel(channel_type)
+channel.msg_list={}
+end
+function ChatData:InsertMsgToChannel(channel,msg_info,channel_type)
+table.insert(channel.msg_list,msg_info)
+channel.unread_num=math.min(channel.unread_num+1,COMMON_CONSTS.MAX_CHANNEL_MSG_NUM)
+if#channel.msg_list>COMMON_CONSTS.MAX_CHANNEL_MSG_NUM then
+table.remove(channel.msg_list,1)
+end
+end
+function ChatData:IsPingBiChannel(channel_type)
+if nil~=self.channel_list[channel_type]then
+return self.channel_list[channel_type].is_pingbi
+end
+return false
+end
+function ChatData:DelChannelListByBlack()
+for k,v in pairs(self.channel_list)do
+for i=#v.msg_list,1,-1 do
+if v.msg_list[i]then
+if ScoietyData.Instance:IsBlack(v.msg_list[i].from_uid)then
+table.remove(v.msg_list,i)
+end
+end
+end
+end
+end
+function ChatData.CreatePrivateObj()
+return{
+role_id=0,
+username="",
+sex=0,
+camp=0,
+prof=0,
+authority_type=0,
+level=0,
+vip_level=0,
+unread_num=0,
+is_online=1,
+create_time=0,
+last_send_time=0,
+msg_list={},
+}
+end
+function ChatData:AddPrivateObj(role_id,private_obj)
+if nil==self.private_obj_map[role_id]then
+self.private_obj_map[role_id]=private_obj
+table.insert(self.private_obj_list,private_obj)
+self:AddNormalChatList(private_obj)
+end
+end
+function ChatData:RemovePrivateObj(private_obj)
+if nil~=self.private_obj_map[private_obj.role_id]then
+self.private_obj_map[private_obj.role_id]=nil
+local index=self:GetPrivateIndex(private_obj.role_id)
+if index>0 then
+table.remove(self.private_obj_list,index)
+end
+self:RemoveNormalChatList(private_obj.role_id)
+end
+end
+function ChatData:RemovePrivateObjByIndex(index)
+local private_obj=self.private_obj_list[index]
+if nil~=private_obj then
+table.remove(self.private_obj_list,index)
+self.private_obj_map[private_obj.role_id]=nil
+self:RemoveNormalChatList(private_obj.role_id)
+end
+end
+function ChatData:RemovePrivateObjById(role_id)
+role_id=role_id or 0
+if self.private_obj_map[role_id]then
+self.private_obj_map[role_id]=nil
+local index=self:GetPrivateIndex(role_id)
+if index>0 then
+table.remove(self.private_obj_list,index)
+end
+self:RemoveNormalChatList(role_id)
+end
+end
+function ChatData:RemovePrivateObjIsBlack()
+if not next(self.private_obj_list)then return end
+for i=#self.private_obj_list,1,-1 do
+if self.private_obj_list[i]then
+local role_id=self.private_obj_list[i].role_id
+if ScoietyData.Instance:IsBlack(role_id)then
+table.remove(self.private_obj_list,i)
+self.private_obj_map[role_id]=nil
+self:RemoveNormalChatList(role_id)
+end
+end
+end
+end
+function ChatData:ChangeIsOnlineInPrivite(role_id,is_online)
+for k,v in ipairs(self.private_obj_list)do
+if v.role_id==role_id then
+v.is_online=is_online
+break
+end
+end
+end
+function ChatData:GetPrivateObjList()
+if nil~=self.private_obj_list then
+return self.private_obj_list
+end
+end
+function ChatData:GetPrivateObjCount()
+return#self.private_obj_list
+end
+function ChatData:GetPrivateObjByIndex(index)
+return self.private_obj_list[index]
+end
+function ChatData:GetPrivateObjByRoleId(role_id)
+return self.private_obj_map[role_id]
+end
+function ChatData:GetPrivateIndex(role_id)
+for k,v in pairs(self.private_obj_list)do
+if role_id==v.role_id then
+return k
+end
+end
+return 0
+end
+function ChatData:AddPrivateMsg(role_id,msg_info)
+if SHIELD_CROSS_CHAT and IS_ON_CROSSSERVER then
+return
+end
+local private_obj=self.private_obj_map[role_id]
+if nil==private_obj then
+private_obj=ChatData.CreatePrivateObj()
+private_obj.role_id=msg_info.role_id
+private_obj.username=msg_info.username
+private_obj.sex=msg_info.sex
+private_obj.camp=msg_info.camp
+private_obj.prof=msg_info.prof
+private_obj.authority_type=msg_info.authority_type
+private_obj.level=msg_info.level
+private_obj.vip_level=msg_info.vip_level
+private_obj.create_time=TimeCtrl.Instance:GetServerTime()
+self:AddPrivateObj(role_id,private_obj)
+else
+if private_obj.role_id==msg_info.role_id then
+private_obj.username=msg_info.username
+private_obj.level=msg_info.level
+private_obj.vip_level=msg_info.vip_level
+end
+end
+msg_info.msg_id=self:GetMsgId()
+table.insert(private_obj.msg_list,msg_info)
+private_obj.unread_num=private_obj.unread_num+1
+if#private_obj.msg_list>COMMON_CONSTS.MAX_PRESERVE_MSG_NUM then
+table.remove(private_obj.msg_list,1)
+end
+self.private_window_bubble_type=msg_info.personalize_window_bubble_type
+end
+function ChatData:GetPrivateBubbleType()
+return self.private_window_bubble_type
+end
+function ChatData:GetPrivateUnreadList()
+return self.private_unread_list
+end
+function ChatData:AddPrivateUnreadMsg(msg_info)
+table.insert(self.private_unread_list,msg_info)
+end
+function ChatData:RemPrivateUnreadMsg(uid)
+local i=1
+while i<=#self.private_unread_list do
+if self.private_unread_list[i].from_uid==uid then
+table.remove(self.private_unread_list,i)
+else
+i=i+1
+end
+end
+end
+function ChatData:GetIsHavePrivateUnreadMsg(uid)
+local is_have=false
+for k,v in ipairs(self.private_unread_list)do
+if uid==v.from_uid then
+is_have=true
+break
+end
+end
+return is_have
+end
+function ChatData:GetPrivateUnreadMsgCountById(role_id)
+local count=0
+for _,v in ipairs(self.private_unread_list)do
+if role_id==v.from_uid then
+count=count+1
+end
+end
+return count
+end
+function ChatData:SetHavePriviteChat(value)
+self.have_privite_chat=value
+end
+function ChatData:GetHavePriviteChat()
+return self.have_privite_chat
+end
+function ChatData:SetIsShowGuild(state)
+self.is_show_guild=state
+end
+function ChatData:GetIsShowGuild()
+return self.is_show_guild
+end
+function ChatData:GetTeamUnreaList()
+return self.team_unread_list
+end
+function ChatData:AddTeamUnreadMsg(msg_info)
+table.insert(self.team_unread_list,msg_info)
+self.team_unread_count=self.team_unread_count+1
+end
+function ChatData:ClearTeamUnreadMsgByMsgId(msg_id)
+for k,v in ipairs(self.team_unread_list)do
+if msg_id==v.msg_id then
+table.remove(self.team_unread_list,k)
+break
+end
+end
+end
+function ChatData:ClearTeamUnreadMsg()
+self.team_unread_list={}
+self.team_unread_count=0
+end
+function ChatData:GetTeamUnreadCount()
+return self.team_unread_count
+end
+function ChatData:AddTransmitInfo(transmit_info)
+table.insert(self.transmit_msg_list,TableCopy(transmit_info))
+if#self.transmit_msg_list>COMMON_CONSTS.MAX_TRANSMIT_MSG_NUM then
+table.remove(self.transmit_msg_list,1)
+end
+end
+function ChatData:PopTransmit()
+return table.remove(self.transmit_msg_list,1)
+end
+function ChatData:InsertFaceTab(face_id)
+table.insert(self.face_tab,"{face;"..face_id.."}")
+end
+function ChatData:InsertItemTab(item_data)
+local mark=""
+local param_str=""
+local config,item_type=ItemData.Instance:GetItemConfig(item_data.item_id)
+if item_type==GameEnum.ITEM_BIGTYPE_EQUIPMENT then
+mark="myeq"
+local param=item_data.param or{}
+local param_data={}
+table.insert(param_data,param.strengthen_level or 0)
+table.insert(param_data,param.quality or 0)
+table.insert(param_data,param.shen_level or 0)
+table.insert(param_data,param.fuling_level or 0)
+table.insert(param_data,param.has_lucky or 0)
+table.insert(param_data,param.star_level or 0)
+for i=1,COMMON_CONSTS.XIANPIN_MAX_NUM do
+local xianpin_type=param.xianpin_type_list[i]or 0
+if xianpin_type>0 then
+table.insert(param_data,xianpin_type)
+end
+end
+param_str=config.id
+for i,v in ipairs(param_data)do
+param_str=param_str..":"..v
+end
+else
+mark="myi"
+end
+table.insert(self.item_tab,"{"..mark..";"..item_data.item_id..";"..param_str.."}")
+end
+function ChatData:InsertPointTab(map_name,point_x,point_y,scene_id,scene_key)
+table.insert(self.point_tab,"{point;"..map_name..";"..point_x..";"..point_y..";"..scene_id..";"..scene_key.."}")
+end
+function ChatData:CheckFaceAndItem(msg)
+local str=msg
+for _,v in ipairs(self.face_tab)do
+local params=self:GetSplitData(v)
+local i,j=0,0
+while true do
+i,j=string.find(str,"(%#[0-9][0-9][0-9])",j+1)
+if nil==i or nil==j then
+break
+elseif params[2]==string.sub(str,i+1,j)then
+local src=string.sub(str,i,j)
+str=string.gsub(str,src,v)
+end
+end
+end
+local i,j=0,0
+while true do
+i,j=string.find(str,"(%#[0-9][0-9][0-9])",j+1)
+if nil==i or nil==j then
+break
+else
+local num=string.sub(str,i+1,j)+0
+if num>=1 and num<=32 then
+local src=string.sub(str,i,j)
+str=string.gsub(str,src,"{face;"..string.format("%03d",num).."}")
+end
+end
+end
+for _,v in ipairs(self.point_tab)do
+local params=self:GetSplitData(v)
+local match=params[2].."%("..params[3]..","..params[4].."%)"
+i,j=0,0
+while true do
+i,j=string.find(str,match,j+1)
+if nil==i or nil==j then
+break
+else
+local a,b=string.find(str,params[2],i)
+local src=string.sub(str,b+1,j-1)
+str=string.gsub(str,params[2].."%("..src.."%)",v)
+end
+end
+end
+for _,v in ipairs(self.item_tab)do
+local params=self:GetSplitData(v)
+i,j=0,0
+while true do
+i,j=string.find(str,"(%[.-%])",j+1)
+if nil==i or nil==j then
+break
+elseif ItemData.Instance:GetItemName(tonumber(params[2]))==string.sub(str,i+1,j-1)then
+local src=string.sub(str,i+1,j-1)
+src=string.gsub(src,"%)","%%%)")
+src=string.gsub(src,"%(","%%%(")
+src=string.gsub(src,"%-","%%%-")
+str=string.gsub(str,"%["..src.."%]",v)
+end
+end
+end
+return str
+end
+function ChatData:FormattingMsg(msg,content_type)
+if content_type==CHAT_CONTENT_TYPE.AUDIO then
+return msg
+end
+msg=string.gsub(msg,"{","(")
+msg=string.gsub(msg,"}",")")
+msg=string.match(msg,"%s*(.-)%s*$")
+local str=self:CheckFaceAndItem(msg)
+return str
+end
+function ChatData:GetSplitData(value)
+local mark
+mark=string.gsub(value,"{","")
+mark=string.gsub(mark,"}","")
+return Split(mark,";")
+end
+function ChatData:ClearInput()
+self.face_tab={}
+self.item_tab={}
+self.point_tab={}
+end
+function ChatData.CheckLinkIsOverLimit(n)
+local max_arr={CHAT_POS_MAX,CHAT_ITEM_MAX,CHAT_FACE_MAX}
+local list={ChatData.Instance.point_tab,ChatData.Instance.item_tab,ChatData.Instance.face_tab}
+if#list[n]>=max_arr[n]then
+SysMsgCtrl.Instance:ErrorRemind(Language.Chat["TipMax"..n])
+return true
+end
+return false
+end
+function ChatData.ExamineEditTextNum(edit,num,e_type)
+local str=edit.input_field.text
+if string.len(str)>num then
+str=string.sub(str,1,num)
+edit.input_field.text=str
+SysMsgCtrl.Instance:ErrorRemind(Language.Chat.ContentToLong)
+end
+end
+function ChatData.ExamineEditNameNum(edit,num,e_type)
+if e_type=="return"then
+local text=edit:getText()
+text=string.gsub(text,"%s","")
+text=string.gsub(text,"　","")
+edit:setText(text)
+ChatData.ExamineEditTextNum(edit,num,e_type)
+end
+end
+function ChatData.ExamineChannelRule(channel)
+if not self:IsCanChat(CHAT_OPENLEVEL_LIMIT_TYPE.WORLD)then
+return false
+end
+if channel==CHANNEL_TYPE.TEAM and not ScoietyData.Instance:GetTeamState()then
+SysMsgCtrl.Instance:ErrorRemind(Language.Chat.NoTeam)
+return false
+end
+return true
+end
+function ChatData.FiltrationMsg(content)
+local is_show=true
+local role_vo=GameVoManager.Instance:GetMainRoleVo()
+local find_pos=string.find(content,"{team;")
+if nil~=find_pos then
+local team_element=string.sub(content,find_pos,string.len(content))
+team_element=string.gsub(team_element,"{","")
+team_element=string.gsub(team_element,"}","")
+local params=Split(team_element,";")
+local team_index=tonumber(params[3])
+local team_lev=tonumber(params[4])or 0
+if team_index==ScoietyData.Instance:GetTeamIndex()then
+is_show=false
+end
+if role_vo.level<team_lev then
+is_show=false
+end
+end
+return is_show
+end
+function ChatData:SetHeadSayState(value)
+self.headsay_state=value
+end
+function ChatData:GetHeadSayState()
+return self.headsay_state
+end
+function ChatData:SetChannelItemHeight(channel_type,msg_id,height)
+local channel_list=self.chat_channel_size_list[channel_type]
+if channel_list then
+channel_list[msg_id]=height
+end
+end
+function ChatData:GetChannelItemHeight(channel_type,msg_id)
+local channel_list=self.chat_channel_size_list[channel_type]
+if channel_list then
+return channel_list[msg_id]or 0
+end
+return 0
+end
+function ChatData:ClearChannelItemHeight(channel_type)
+self.chat_channel_size_list[channel_type]={}
+end
+function ChatData:SetIsLockState(state)
+self.is_lock=state
+end
+function ChatData:GetIsLockState()
+return false
+end
+function ChatData:SetNewLockState(state)
+self.new_lock_state=state
+end
+function ChatData:GetNewLockState()
+return self.new_lock_state
+end
+function ChatData:SubStringUTF8(str,startIndex,endIndex)
+if startIndex<0 then
+startIndex=self:SubStringGetTotalIndex(str)+startIndex+1
+end
+if endIndex~=nil and endIndex<0 then
+endIndex=self:SubStringGetTotalIndex(str)+endIndex+1
+end
+if endIndex==nil then
+return string.sub(str,self:SubStringGetTrueIndex(str,startIndex))
+else
+return string.sub(str,self:SubStringGetTrueIndex(str,startIndex),self:SubStringGetTrueIndex(str,endIndex+1)-1)
+end
+end
+function ChatData:SubStringGetTotalIndex(str)
+local curIndex=0
+local i=1
+local lastCount=1
+repeat
+lastCount=self:SubStringGetByteCount(str,i)
+i=i+lastCount
+curIndex=curIndex+1
+until(lastCount==0)
+return curIndex-1
+end
+function ChatData:SubStringGetTrueIndex(str,index)
+local curIndex=0
+local i=1
+local lastCount=1
+repeat
+lastCount=self:SubStringGetByteCount(str,i)
+i=i+lastCount
+curIndex=curIndex+1
+until(curIndex>=index)
+return i-lastCount
+end
+function ChatData:SubStringGetByteCount(str,index)
+local curByte=string.byte(str,index)
+local byteCount=1
+if curByte==nil then
+byteCount=0
+elseif curByte>0 and curByte<=127 then
+byteCount=1
+elseif curByte>=192 and curByte<=223 then
+byteCount=2
+elseif curByte>=224 and curByte<=239 then
+byteCount=3
+elseif curByte>=240 and curByte<=247 then
+byteCount=4
+end
+return byteCount
+end
+function ChatData:AddTempSystemList(msg_info)
+if#self.temp_system_list>=CacheMsgMaxCount then
+table.remove(self.temp_system_list,1)
+end
+table.insert(self.temp_system_list,msg_info)
+end
+function ChatData:RemoveTempSystemList(key)
+table.remove(self.temp_system_list,key)
+end
+function ChatData:GetTempSystemList()
+return self.temp_system_list
+end
+function ChatData:AddTempWorldList(msg_info)
+table.insert(self.temp_world_list,msg_info)
+end
+function ChatData:RemoveTempWorldList(key)
+table.remove(self.temp_world_list,key)
+end
+function ChatData:GetTempWorldList()
+return self.temp_world_list
+end
+function ChatData:AddTempQuestionList(msg_info)
+table.insert(self.temp_question_list,msg_info)
+end
+function ChatData:RemoveTempQuestionList(key)
+table.remove(self.temp_question_list,key)
+end
+function ChatData:GetTempQuestionList()
+return self.temp_question_list
+end
+function ChatData:SetCanSendVoice(state)
+self.can_send_voice=state
+end
+function ChatData:CanSendVoice()
+return self.can_send_voice
+end
+function ChatData:SetAutoWorldVoice(state)
+self.world_voice_state=state
+end
+function ChatData:GetAutoWorldVoice()
+return self.world_voice_state
+end
+function ChatData:SetAutoTeamVoice(state)
+self.team_voice_state=state
+end
+function ChatData:GetAutoTeamVoice()
+return self.team_voice_state
+end
+function ChatData:SetAutoGuildVoice(state)
+self.guild_voice_state=state
+end
+function ChatData:GetAutoGuildVoice()
+return self.guild_voice_state
+end
+function ChatData:SetAutoPriviteVoice(state)
+self.privite_voice_state=state
+end
+function ChatData:GetAutoPriviteVoice()
+return self.privite_voice_state
+end
+function ChatData:GetGuildUnreadMsg()
+return self.guild_unread_msg
+end
+function ChatData:AddGuildUnreadMsg(msg_info)
+if nil==self.guild_unread_msg then
+self.guild_unread_msg={}
+end
+table.insert(self.guild_unread_msg,msg_info)
+end
+function ChatData:RemoveGuildUnreadMsgByMsgId(msg_id)
+if nil==self.guild_unread_msg then
+return
+end
+for k,v in ipairs(self.guild_unread_msg)do
+if msg_id==v.msg_id then
+table.remove(self.guild_unread_msg,k)
+break
+end
+end
+end
+function ChatData:ClearGuildUnreadMsg()
+self.guild_unread_msg=nil
+end
+function ChatData:SetChatOpenLevelLimit(protocol)
+self.ignore_level_limit=protocol.ignore_level_limit
+self.chat_open_level=protocol.open_level
+self.chat_limit_condition_type=protocol.chat_limit_condition_type
+end
+function ChatData:SetChatOpenVipLevelLimit(protocol)
+self.vip_level_list=protocol.vip_level_list
+end
+function ChatData:GetChatOpenVipLevelLimit(chat_type)
+return self.vip_level_list[chat_type]or 0
+end
+function ChatData:GetChatOpenLevelLimit(type)
+return self.chat_open_level[type]
+end
+function ChatData:GetIgnoreChatOpenLevelLimit()
+return self.ignore_level_limit
+end
+function ChatData:GetChatOpenLevel(chat_type)
+return self.chat_open_level[chat_type]or COMMON_CONSTS.CHAT_LEVEL_LIMIT
+end
+function ChatData:IsCanChat(chat_type,skip_remind)
+local remind_str=""
+local check_vip=false
+local vip_level_limit=self:GetChatOpenVipLevelLimit(chat_type)
+if GameVoManager.Instance:GetMainRoleVo().vip_level>=vip_level_limit then
+check_vip=true
+else
+remind_str=string.format(Language.Chat.VipLimit,vip_level_limit)
+end
+local check_level=false
+local level_limit=self:GetChatOpenLevel(chat_type)
+if GameVoManager.Instance:GetMainRoleVo().level>=level_limit then
+check_level=true
+else
+local level_str=PlayerData.GetLevelString(level_limit)
+if chat_type==CHAT_OPENLEVEL_LIMIT_TYPE.SINGLE then
+remind_str=string.format(Language.Chat.LevelDeficientSingle,level_str)
+else
+remind_str=string.format(Language.Chat.LevelDeficient,level_str)
+end
+end
+if self.chat_limit_condition_type==0 then
+if check_vip and check_level then
+return true
+end
+else
+if check_vip or check_level then
+return true
+end
+remind_str=string.format(Language.Chat.VipOrLevelLimit,level_limit,vip_level_limit)
+end
+if not skip_remind then
+SysMsgCtrl.Instance:ErrorRemind(remind_str)
+end
+return false
+end
+function ChatData.SortNormalChatList(a,b)
+local order_a=10
+local order_b=10
+local a_last_send_time=a.last_send_time or 0
+local b_last_send_time=b.last_send_time or 0
+if a_last_send_time<b_last_send_time then
+order_b=order_b+1
+elseif a_last_send_time>b_last_send_time then
+order_a=order_a+1
+end
+return order_a>order_b
+end
+function ChatData:SetCurrentId(current_id)
+if GameVoManager.Instance:GetMainRoleVo().current_id==current_id then
+print_error("异常id",current_id)
+current_id=0
+end
+self.current_id=current_id
+end
+function ChatData:GetCurrentId()
+return self.current_id or 0
+end
+function ChatData:AddNormalChatList(data)
+if nil==self.normal_chat_list_map[data.role_id]then
+self.normal_chat_list_map[data.role_id]=data
+table.insert(self.normal_chat_list,data)
+end
+end
+function ChatData:RemoveNormalChatList(role_id)
+if nil~=self.normal_chat_list_map[role_id]then
+self.normal_chat_list_map[role_id]=nil
+for k,v in ipairs(self.normal_chat_list)do
+if v.role_id==role_id then
+table.remove(self.normal_chat_list,k)
+end
+end
+end
+end
+function ChatData:GetTargetDataByRoleId(role_id)
+return self.normal_chat_list_map[role_id]
+end
+function ChatData:GetStaticChatList()
+local static_chat_list={}
+if self.normal_chat_list_map[SPECIAL_CHAT_ID.GUILD]then
+table.insert(static_chat_list,self.normal_chat_list_map[SPECIAL_CHAT_ID.GUILD])
+end
+if self.normal_chat_list_map[SPECIAL_CHAT_ID.TEAM]then
+table.insert(static_chat_list,self.normal_chat_list_map[SPECIAL_CHAT_ID.TEAM])
+end
+return static_chat_list
+end
+function ChatData:GetDynamicChatList()
+local dynamic_chat_list={}
+for k,v in ipairs(self.normal_chat_list)do
+if v.role_id~=SPECIAL_CHAT_ID.GUILD and v.role_id~=SPECIAL_CHAT_ID.TEAM then
+table.insert(dynamic_chat_list,v)
+end
+end
+return dynamic_chat_list
+end
+function ChatData:ForceSortNormalChatList()
+table.sort(self.normal_chat_list,ChatData.SortNormalChatList)
+end
+function ChatData:GetNormalChatList()
+return self.normal_chat_list
+end
+function ChatData:SetJinYanState(forbid_chat_time_stamp)
+self.forbid_chat_time_stamp=forbid_chat_time_stamp
+local server_time=TimeCtrl.Instance:GetServerTime()
+if server_time<=forbid_chat_time_stamp then
+self.is_jinyan=true
+else
+self.is_jinyan=false
+end
+end
+function ChatData:IsJinYan()
+if self.is_jinyan then
+local server_time=TimeCtrl.Instance:GetServerTime()
+if server_time>self.forbid_chat_time_stamp then
+self.is_jinyan=false
+end
+end
+return self.is_jinyan
+end
+function ChatData:SetNormalQuickSpeak()
+local spid=tostring(GLOBAL_CONFIG.package_info.config.agent_id)
+local other_client_cfg=ConfigManager.Instance:GetAutoConfig("other_config_auto").client_config
+local default=other_client_cfg[1].quick_speak
+for k,v in pairs(other_client_cfg)do
+if spid==v.plat_name then
+return v.quick_speak==1
+else
+if"default"==v.plat_name then
+return v.quick_speak==1
+end
+end
+end
+return false
+end
+function ChatData:ClearChannelMsgByRoleId(role_id)
+for k,v in pairs(self.channel_list)do
+for i=#v.msg_list,1,-1 do
+if v.msg_list[i]then
+if v.msg_list[i].from_uid==role_id then
+table.remove(v.msg_list,i)
+end
+end
+end
+end
+self:RemovePrivateObjById(role_id)
+end
+function ChatData.PersePersonalMsg(content)
+local index1,index2,device_code=string.find(content,"%<device_code%>(.*)%<device_code%>")
+local index3,index4,ip=string.find(content,"%<ip%>(.*)%<ip%>")
+local index5,index6,gold=string.find(content,"%<gold%>(.*)%<gold%>")
+local index7,index8,uid=string.find(content,"%<uid%>(.*)%<uid%>")
+local index=index1 or index3 or index5 or index7
+if index then
+content=string.sub(content,1,index-1)
+end
+return content or"",device_code or"",ip or"",gold or"",uid or""
+end

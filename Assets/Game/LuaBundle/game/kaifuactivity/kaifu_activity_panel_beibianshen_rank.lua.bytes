@@ -1,0 +1,136 @@
+BeiBianShenRank=BeiBianShenRank or BaseClass(BaseRender)
+function BeiBianShenRank:__init()
+self.contain_cell_list={}
+self.list_view=self:FindObj("ListView")
+local list_delegate=self.list_view.list_simple_delegate
+list_delegate.NumberOfCellsDel=BindTool.Bind(self.GetNumberOfCells,self)
+list_delegate.CellRefreshDel=BindTool.Bind(self.RefreshCell,self)
+self.rest_time=self:FindVariable("rest_time")
+if self.least_time_timer then
+CountDown.Instance:RemoveCountDown(self.least_time_timer)
+self.least_time_timer=nil
+end
+local rest_time,next_time=ActivityData.Instance:GetActivityResidueTime(RA_OPEN_SERVER_ACTIVITY_TYPE.RAND_ACTIVITY_TYPE_SPECIAL_APPEARANCE_PASSIVE_RANK)
+self:SetTime(rest_time)
+self.least_time_timer=CountDown.Instance:AddCountDown(rest_time,1,function()
+rest_time=rest_time-1
+self:SetTime(rest_time)
+end)
+self.bianshen_count=self:FindVariable("bianshen_count")
+self.bianshen_count:SetValue(KaifuActivityData.Instance:GetSpecialAppearancePassiveRoleChangeTimes())
+self.item_cell_obj_list=self:FindObj("ItemCell_1")
+item_cell=ItemCell.New()
+self.item_cell_list=item_cell
+item_cell:SetInstanceParent(self.item_cell_obj_list)
+local item_cell_data=KaifuActivityData.Instance:GetSpecialAppearancePassiveRankJoinRewardCfg()
+self.item_cell_list:SetData(item_cell_data)
+self.reward_list=KaifuActivityData.Instance:GetSpecialAppearancePassiveRankCfg()
+end
+function BeiBianShenRank:__delete()
+self.list_view=nil
+self.rest_time=nil
+self.item_cell_list:DeleteMe()
+self.item_cell_list=nil
+self.item_cell_obj_list=nil
+if self.least_time_timer then
+CountDown.Instance:RemoveCountDown(self.least_time_timer)
+self.least_time_timer=nil
+end
+end
+function BeiBianShenRank:OpenCallBack()
+end
+function BeiBianShenRank:CloseCallBack()
+if self.least_time_timer then
+CountDown.Instance:RemoveCountDown(self.least_time_timer)
+self.least_time_timer=nil
+end
+end
+function BeiBianShenRank:OnFlush()
+local rank_list=KaifuActivityData.Instance:GetSpecialAppearancePassiveRankList()
+if self.bianshen_count then
+self.bianshen_count:SetValue(KaifuActivityData.Instance:GetSpecialAppearancePassiveRoleChangeTimes())
+end
+for k,v in pairs(self.contain_cell_list)do
+v:SetRankData(rank_list)
+end
+end
+function BeiBianShenRank:SetTime(rest_time)
+local time_tab=TimeUtil.Format2TableDHMS(rest_time)
+local temp={}
+for k,v in pairs(time_tab)do
+if k~="day"then
+if v<10 then
+v=tostring('0'..v)
+end
+end
+temp[k]=v
+end
+local str=string.format(Language.Activity.ChongZhiRankRestTime,temp.day,temp.hour,temp.min,temp.s)
+self.rest_time:SetValue(str)
+end
+function BeiBianShenRank:GetNumberOfCells()
+return KaifuActivityData.Instance:GetSpecialAppearancePassiveRankCount()
+end
+function BeiBianShenRank:RefreshCell(cell,cell_index)
+local contain_cell=self.contain_cell_list[cell]
+if contain_cell==nil then
+contain_cell=BeiBianShenRankCell.New(cell.gameObject,self)
+self.contain_cell_list[cell]=contain_cell
+end
+self:OnFlush()
+cell_index=cell_index+1
+contain_cell:SetItemData(self.reward_list[cell_index].reward_item,cell_index)
+end
+BeiBianShenRankCell=BeiBianShenRankCell or BaseClass(BaseCell)
+function BeiBianShenRankCell:__init()
+self.player_name=self:FindVariable("player_name")
+self.bianshen_count=self:FindVariable("bianshen_count")
+self.show_img_1=self:FindVariable("show_img_1")
+self.show_img_2=self:FindVariable("show_img_2")
+self.rank_img=self:FindVariable("rank_img")
+self.rank_text=self:FindVariable("rank_text")
+self.item_cell_obj_list=self:FindObj("item_1")
+item_cell=ItemCell.New()
+self.item_cell_list=item_cell
+item_cell:SetInstanceParent(self.item_cell_obj_list)
+end
+function BeiBianShenRankCell:__delete()
+self.player_name=nil
+self.bianshen_count=nil
+self.show_img_1=nil
+self.show_img_2=nil
+self.rank_img=nil
+self.rank_text=nil
+self.item_cell_list:DeleteMe()
+self.item_cell_list=nil
+self.item_cell_obj_list=nil
+end
+function BeiBianShenRankCell:SetItemData(data,index)
+self.reward_data=data or{}
+self.item_cell_index=index
+self:Flush()
+end
+function BeiBianShenRankCell:SetRankData(data)
+self.rank_data=data
+end
+function BeiBianShenRankCell:OnFlush()
+self.item_cell_list:SetData(self.reward_data)
+self.show_img_2:SetValue(false)
+self.show_img_1:SetValue(false)
+if self.item_cell_index>0 and self.item_cell_index<=3 then
+self.show_img_1:SetValue(true)
+local bundle,asset=ResPath.GetRankIcon(self.item_cell_index)
+self.rank_img:SetAsset(bundle,asset)
+else
+self.show_img_1:SetValue(false)
+self.show_img_2:SetValue(true)
+self.rank_text:SetValue(self.item_cell_index)
+end
+self.player_name:SetValue("")
+self.bianshen_count:SetValue(0)
+if self.rank_data==nil then return end
+if self.rank_data[self.item_cell_index].user_name~=""and self.rank_data[self.item_cell_index].change_num~=0 then
+self.player_name:SetValue(self.rank_data[self.item_cell_index].user_name)
+self.bianshen_count:SetValue(self.rank_data[self.item_cell_index].change_num)
+end
+end
