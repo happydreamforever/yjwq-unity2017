@@ -1,0 +1,15 @@
+UIAtlas 3 打包的图集大小不能超过1024x1024
+UITexture 9 每个Ui上占用的纹理不能超过512x256;纹理参数设置检查不通过
+UIBundleDepend 24 模块与模块之间禁止互相引用资源
+UICommonImageRef 107 资源放在公共图集里，但却只存在有一个模块对此引用
+UIIconImageRef 3 物品，技能图标类的资源不允许被其他模块直接引用
+ParticleSystemSetting 85 粒子特效的预热时间太长,不要长于0
+UIEffectAttach 3 UI上使用粒子特效必须使用GameObjectAttach实现
+EffectDependUIRes 18 特效里禁止直接用UI里的文件
+ActorModel 3 1.角色相关模型网格没有压缩 2.isReadable被开启 3.没有开启optimizeMesh 4.没有开启weldVertices
+ActorReceivedShadow 70 角色模型相关的不应该接收阴影，费性能
+ActorGameObjectAttach 3 Actor上使用了特效，请使用用GameObjectAttach的方式来做
+SceneModel 844 1.场景相关的模型网格没有压缩
+SceneCastShadow 3 场景上的对象不能开启投射阴影
+LuaConfigMemory 12 每个Lua配置的内存占用不能超过1MB
+AssetBundleLoopDepend 4 AssetBundle禁止互相依赖

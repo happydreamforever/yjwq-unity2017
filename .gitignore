@@ -1,0 +1,24 @@
+# Unity build products (recreated locally)
+Library/
+Build/
+Builds/
+Temp/
+Obj/
+Logs/
+MemoryCaptures/
+*.pidb
+*.userprefs
+*.suo
+*.user
+bootscreen.log
+
+# NEVER commit: leaked studio credentials (deploy private keys)
+SSHKeys/
+
+# Signing material — password unknown from the leak; excluded per repo policy
+Assets/Game/Deploy/Keystore/
+
+# OS junk
+.DS_Store
+Thumbs.db
+Assets/StreamingAssets/

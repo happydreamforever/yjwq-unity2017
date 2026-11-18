@@ -1,0 +1,73 @@
+<StyleCopSettings Version="105">
+  <GlobalSettings>
+    <CollectionProperty Name="RecognizedWords">
+      <Value>animatable</Value>
+      <Value>appender</Value>
+      <Value>appenders</Value>
+      <Value>Behaviour</Value>
+      <Value>Catmull-Rom</Value>
+      <Value>coroutine</Value>
+      <Value>docker</Value>
+      <Value>gettext</Value>
+      <Value>json</Value>
+      <Value>Koble</Value>
+      <Value>lightmap</Value>
+      <Value>lua</Value>
+      <Value>mipmap</Value>
+      <Value>mould</Value>
+      <Value>normals</Value>
+      <Value>perlin</Value>
+      <Value>poedit</Value>
+      <Value>Prefs</Value>
+      <Value>protobuf</Value>
+      <Value>shader</Value>
+      <Value>texcoord</Value>
+      <Value>trilinear</Value>
+      <Value>unscaled</Value>
+      <Value>updator</Value>
+      <Value>uv</Value>
+      <Value>vernier</Value>
+    </CollectionProperty>
+  </GlobalSettings>
+  <Analyzers>
+    <Analyzer AnalyzerId="StyleCop.CSharp.DocumentationRules">
+      <Rules>
+        <Rule Name="FileHeaderMustShowCopyright">
+          <RuleSettings>
+            <BooleanProperty Name="Enabled">False</BooleanProperty>
+          </RuleSettings>
+        </Rule>
+        <Rule Name="ElementParametersMustBeDocumented">
+          <RuleSettings>
+            <BooleanProperty Name="Enabled">False</BooleanProperty>
+          </RuleSettings>
+        </Rule>
+        <Rule Name="ElementReturnValueMustBeDocumented">
+          <RuleSettings>
+            <BooleanProperty Name="Enabled">False</BooleanProperty>
+          </RuleSettings>
+        </Rule>
+        <Rule Name="GenericTypeParametersMustBeDocumented">
+          <RuleSettings>
+            <BooleanProperty Name="Enabled">False</BooleanProperty>
+          </RuleSettings>
+        </Rule>
+      </Rules>
+      <AnalyzerSettings>
+        <BooleanProperty Name="IgnorePrivates">True</BooleanProperty>
+        <BooleanProperty Name="IgnoreInternals">True</BooleanProperty>
+        <BooleanProperty Name="IncludeFields">False</BooleanProperty>
+      </AnalyzerSettings>
+    </Analyzer>
+    <Analyzer AnalyzerId="StyleCop.CSharp.NamingRules">
+      <AnalyzerSettings>
+        <CollectionProperty Name="Hungarian">
+          <Value>hp</Value>
+          <Value>is</Value>
+          <Value>ui</Value>
+          <Value>uv</Value>
+        </CollectionProperty>
+      </AnalyzerSettings>
+    </Analyzer>
+  </Analyzers>
+</StyleCopSettings>
