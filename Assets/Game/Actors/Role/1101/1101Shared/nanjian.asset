@@ -1,0 +1,281 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 758445d24356fa14eba49598d15ba7c3, type: 3}
+  m_Name: nanjian
+  m_EditorClassIdentifier: 
+  triggers:
+  - {fileID: 114886656195841278, guid: 5f311fe386f38cd42bce98a0d4f4be3c, type: 2}
+  - {fileID: 114353411225835090, guid: 3a11b73c12c6de14cadd423af980266a, type: 2}
+  - {fileID: 114886656195841278, guid: 956054f960b7d1245b5cebcc236b9680, type: 2}
+  - {fileID: 114886656195841278, guid: 0b299cf58ae63d24ab23968f5ef8d0f9, type: 2}
+  - {fileID: 114886656195841278, guid: 4961b914d8cea2a42af6d1a4b34e0720, type: 2}
+  - {fileID: 114878604938962924, guid: 10733e81ecdc8644d8145d56697dd1ee, type: 2}
+  - {fileID: 114886656195841278, guid: ee4ab63e413d4c149bcdb589008304e4, type: 2}
+  - {fileID: 114886656195841278, guid: ade0d93534c0d7d42ba689d24af531a3, type: 2}
+  - {fileID: 114886656195841278, guid: eb316cd831bed6d47a9e42c2949e5508, type: 2}
+  - {fileID: 114886656195841278, guid: f5da5b0286972bc4482fc7cbd1b6702d, type: 2}
+  - {fileID: 114886656195841278, guid: 450d88add6059ef42814b655673847d2, type: 2}
+  - {fileID: 114886656195841278, guid: 47522477b56972e4988f29a4a6a70f2a, type: 2}
+  - {fileID: 114886656195841278, guid: b8c45e0ea7a36a34b9c01ae4d7e23ec2, type: 2}
+  - {fileID: 114886656195841278, guid: 820705909a2da4f40b05aa5f6e4456f7, type: 2}
+  - {fileID: 114886656195841278, guid: 9804f10998d4bb34bb547a88e0816de5, type: 2}
+  - {fileID: 114886656195841278, guid: d4782f4970619a44a9d980d9d6c5cc3e, type: 2}
+  - {fileID: 114886656195841278, guid: b68a35332199ef347b6bc3d1a511feab, type: 2}
+  - {fileID: 114886656195841278, guid: 271501dfc00bfc84196066298299513d, type: 2}
+  - {fileID: 114886656195841278, guid: 1daf6ffb27b15e340b14363a2dd050f0, type: 2}
+  - {fileID: 114886656195841278, guid: 20bc2bd607a99da4c8ce573dbced0ba2, type: 2}
+  - {fileID: 114886656195841278, guid: 18d2721b228136a4f8bd1a0070745c70, type: 2}
+  - {fileID: 114886656195841278, guid: 5db15608950fe9a4bb87ff16d7068eb7, type: 2}
+  - {fileID: 114886656195841278, guid: 5427a6ba621462b479713a836f712187, type: 2}
+  - {fileID: 114886656195841278, guid: b9b4333b6b3d9e74f9bd72598717e91a, type: 2}
+  - {fileID: 114886656195841278, guid: 3680201ef95892940b575e249dd073e6, type: 2}
+  - {fileID: 114886656195841278, guid: 01cf18f2ea8b3af48b5ecf1bd1387a1a, type: 2}
+  - {fileID: 114886656195841278, guid: ed9672e67e282114284b4b258524b35e, type: 2}
+  - {fileID: 114886656195841278, guid: 786e6470e2c74f14e8a58d639725055a, type: 2}
+  - {fileID: 114886656195841278, guid: 4ffe3c7361f409b40b90708ff8c4acce, type: 2}
+  - {fileID: 114886656195841278, guid: a3e69cee1206a7240947943cb3415219, type: 2}
+  - {fileID: 114886656195841278, guid: 5f48e66a1fae38c46bb0442cf4537e13, type: 2}
+  effects:
+  - eventName: attack1/begin
+    delay: 0.75
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack1_zhuti.prefab
+      assetGUID: 67ed6a71594ad4446a204b141a2dcf6f
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack1/begin
+    delay: 0.3
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack1_qishou.prefab
+      assetGUID: 01074072d00444347b0a53c938e05cc3
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack2/begin
+    delay: 0.35
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack2_01daogaung.prefab
+      assetGUID: c9d0d49e39c764248bfa5ab291afc1f7
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack2/begin
+    delay: 0.6
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack2_02daoguang.prefab
+      assetGUID: c642ce545e3f7ff4f89c65e5b7f88785
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack2/begin
+    delay: 1.4
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack2_baozha.prefab
+      assetGUID: 4a9f8aa4dc9a3f94abcea6d68735353a
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack4/begin
+    delay: 0.35
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack4_01canying.prefab
+      assetGUID: 27583bb43b3557e40a3d52571172ccc6
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack4/begin
+    delay: 0.6
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack4_02canying.prefab
+      assetGUID: 4feee20330e85e0479cf2d66de4141e7
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack4/begin
+    delay: 0.9
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack4_03canying.prefab
+      assetGUID: 590feed014b13bf4abff69519e1812d7
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack4/begin
+    delay: 1.2
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack4_04canying.prefab
+      assetGUID: b281fe7d37d7db448980fb13ebb36f11
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack4/begin
+    delay: 1.6
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack4_05canying.prefab
+      assetGUID: d4e2ba4549111d1448fac3dd0e3892a6
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack4/begin
+    delay: 2.85
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack4_06baozha.prefab
+      assetGUID: 648732829e4a495409cc04a1ab94094a
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack3/begin
+    delay: 1
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack3_zhuti.prefab
+      assetGUID: de4ef85dd3473e7458bfab78981a727a
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: attack3/begin
+    delay: 0.5
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_attack3_02daoguang.prefab
+      assetGUID: 0b2be98d5b046b143837659a66343b28
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: combo1_1/begin
+    delay: 0.2
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_com1.prefab
+      assetGUID: 3b475b7dadcaddd438e505bb5046bd0c
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: combo1_2/begin
+    delay: 0.2
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_com2.prefab
+      assetGUID: 4f48661606dc8634aaea7480cad83e06
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  - eventName: combo1_3/begin
+    delay: 0.2
+    effectAsset:
+      bundleName: effects2/prefab/role/1101001_prefab
+      assetName: 1101001_com3.prefab
+      assetGUID: c1fde7ed59c92364799a0db31425c366
+    playAtTarget: 0
+    referenceNode: {fileID: 0}
+    isAttach: 0
+    isDeliverer: 0
+    positionValue: {x: 0, y: 0, z: 0}
+    rotationValue: {x: 0, y: 0, z: 0}
+    scaleValue: {x: 1, y: 1, z: 1}
+    stopEvent: 
+  fovs:
+  - eventName: attack4/begin
+    delay: 0
+    filedOfView: -20
+    duration: 0.5
+    ease: 13
+  - eventName: attack4/begin
+    delay: 3.3
+    filedOfView: 0
+    duration: 0.4
+    ease: 13
