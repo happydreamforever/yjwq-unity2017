@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 0}
+  m_Name: 0_fazhen_b_06
+  m_Shader: {fileID: 4800000, guid: f567984618c272441862b9428414c231, type: 3}
+  m_ShaderKeywords: ENABLE_DECAL ENABLE_DISSLOVE_VERTEX_COLOR ENABLE_TINT_COLOR ENABLE_UV_NOISE
+    _ALPHA_BLEND _DECAL_CHANNEL_A
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 3000
+  stringTagMap:
+    RenderType: Transparent
+  disabledShaderPasses: []
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DecalTex:
+        m_Texture: {fileID: 2800000, guid: 1ac9e1430338ceb4e9b66d2dbe16c898, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DissloveTex:
+        m_Texture: {fileID: 2800000, guid: a0ac088a3b3fc2f4dbf23f2c2658ac02, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GlowTex:
+        m_Texture: {fileID: 2800000, guid: f749d9dadd8c54b439936e80c1062110, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: a0ac088a3b3fc2f4dbf23f2c2658ac02, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UVNoise:
+        m_Texture: {fileID: 2800000, guid: 2e2f7565f669e9a44a1e01b2563c67f1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Floats:
+    - _ColorMask: 15
+    - _CullMode: 0
+    - _Cutoff: 0.1
+    - _DissloveAmount: 0.1
+    - _DissloveOutlineStep: 0.1
+    - _DstBlend: 1
+    - _OffsetFactor: 0
+    - _OffsetUnits: 0
+    - _RenderingMode: 1
+    - _RimFresnel: 5
+    - _RimIntensity: 7.8
+    - _RimLightFresnel: 1
+    - _RimLightIntensity: 1
+    - _SrcBlend: 5
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilOp: 0
+    - _StencilReadMask: 255
+    - _StencilWriteMask: 255
+    - _UVNoiseBias: 0
+    - _UVNoiseIntensity: 0.03
+    - _UseUIAlphaClip: 0
+    - _ZWrite: 0
+    m_Colors:
+    - _DissloveOutlineColor: {r: 1, g: 1, b: 1, a: 1}
+    - _GlowColor: {r: 10, g: 1.0294116, b: 5.669368, a: 1}
+    - _GlowSpeed: {r: 0, g: 0, b: 0, a: 0}
+    - _RimColor: {r: 1, g: 0.20588237, b: 0.61663294, a: 1}
+    - _RimLightColor: {r: 1, g: 1, b: 1, a: 1}
+    - _TintColor: {r: 2, g: 2, b: 2, a: 1}
+    - _UVNoiseSpeed: {r: 0, g: 0, b: 0.05, a: 0.05}
